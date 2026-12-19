@@ -1,0 +1,30 @@
+extends Node
+
+
+# Called when the node enters the scene tree for the first time.
+func _ready() -> void:
+	# Read command line arguments given in initial command
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	print("Args: ")
+	var i: int = 0
+	while i < args.size():
+		print(str(i) + ": " + args[i])
+		i += 1
+	
+	if args.size() == 0:
+		print("Usage: TODO: print help text here")
+		return
+	
+	if args.size() > 1 and args[0] == "run":
+		# Arguments which the user has given for the Godot editor to be launced
+		var editor_args: PackedStringArray = PackedStringArray()
+		if args.size() > 2:
+			editor_args = args.slice(2)
+		var pid: int = Launcher.launch_godot_binary(args[1], editor_args)
+		if pid == -1:
+			print_debug("Godot engine version [" + args[1] + "] failed to start")
+
+
+# Called every frame. 'delta' is the elapsed time since the previous frame.
+func _process(delta: float) -> void:
+	pass
