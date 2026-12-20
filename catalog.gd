@@ -11,7 +11,8 @@ var request_headers: PackedStringArray = PackedStringArray(
 		"X-GitHub-Api-Version: 2026-03-10"])
 var http_request: HTTPRequest = HTTPRequest.new()
 var all_release_tags: PackedStringArray = PackedStringArray()
-var is_fetching_versions = false
+var is_fetching_versions: bool = false
+var next_page_url_regex: RegEx = RegEx.create_from_string("<[^<>]+>; rel=\\\"next\\\"")
 
 
 func _ready() -> void:
@@ -65,9 +66,24 @@ func _on_http_request_completed(
 	for release: Dictionary in json:
 		all_release_tags.append(release.name)
 	# Fetch the next page if it exists
+	var next_page_url = get_next_page_url(headers)
 
 
 func get_api_request_url(page_size: int, page_number: int) -> String:
 	return (GODOT_RELEASES_URL
 			+ "?per_page={per_page}&page={page}"
 			.format({ "per_page": page_size, "page": page_number }))
+
+
+## Finds the Link header and returns the link address to the next page.
+## Returns empty string "" if next link can't be found.
+func get_next_page_url(headers: PackedStringArray) -> String:
+	var result: RegExMatch = next_page_url_regex.search(" ".join(headers))
+	if result == null: # No match was found -> no link to next page
+		return ""
+	var next_link = result.get_string() # String <linktonextpage>; rel=\"next\"
+	# Get the actual url from the link string
+	next_link = next_link.trim_prefix("<")
+	next_link = next_link.trim_suffix(">; rel=\"next\"")
+	print(next_link)
+	return next_link
