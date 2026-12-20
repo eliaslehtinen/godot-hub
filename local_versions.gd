@@ -1,4 +1,6 @@
 extends Node
+## Keeps track of currently installed versions and all available versions
+## by reading and editing the config file in [constant VERSIONS_LIST_FILEPATH].
 
 const VERSIONS: String = "Versions"
 const VERSIONS_DIRECTORY: String = "user://versions"
@@ -22,7 +24,31 @@ func _ready() -> void:
 		set_local_versions_as_installed()
 
 
-func get_installed_versions() -> void:
+## Removes/Uninstalls the specified version by deleting the directory for that version.
+## Marks that version uninstalled in the [member version_list_file] config file.
+## [param version] The version tag for the version to be removed. For example: "4.8-latest"
+## Returns true if removal was successful and false if there was an error or the version was not
+## found installed
+func remove_local_version(version: String) -> bool:
+	# Find and delete the directory for the specified version
+	var version_directory_path: String = VERSIONS_DIRECTORY + "/" + version
+	if DirAccess.dir_exists_absolute(version_directory_path):
+		if open_version_list_file(): # Returns false if version list file could not be opened
+			set_version_status(version, false) # Set status = not installed for this version
+			if save_version_list_file(): # Returns false if the config file could not be saved
+				# Finally if the change to config file was successful, remove the version directory
+				OS.move_to_trash(version_directory_path) # Move to trash instead of permanently deleting
+				# Remove version from installed versions list
+				var version_index: int = installed_versions.find(version)
+				installed_versions.remove_at(version_index)
+				return true # Version removal was successful so return true
+	# Return false if there were any problems with deleting the version
+	return false
+
+
+## Refreshes the property [member installed_versions] to contain the same installed versions
+## as the [member version_list_file] config file.
+func update_installed_versions() -> void:
 	open_version_list_file() # Open version list file
 	# Get keys from the versions section. (Keys are the version tags)
 	all_versions = version_list_file.get_section_keys(VERSIONS)
@@ -49,11 +75,11 @@ func set_local_versions_as_installed() -> void:
 			set_version_status(directory_name, true) # Set version status as installed
 			installed_versions.append(directory_name)
 		else:
-			printerr("Warning: Subdirectory "
+			printerr("Warning: Subdirectory ["
 					+ ProjectSettings.globalize_path(VERSIONS_DIRECTORY)
 					+ "/"
 					+ directory_name
-					+ " is not a recognized Godot version.")
+					+ "] is not a recognized Godot version.")
 	save_version_list_file() # Save changes to version list file
 	version_list_file.close() # Close version list file
 
