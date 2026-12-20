@@ -2,6 +2,8 @@ extends Node
 ## Catalog fetches information about the list of available Godot versions
 ## by fetching information from GitHub using the GitHub API.
 
+signal catalog_updated
+
 const CATALOG_UPDATE_INTERVAL: float = 6 * 60 * 60 # 6 hours in seconds
 const GODOT_RELEASES_URL: String = "https://api.github.com/repos/godotengine/godot-builds/releases"
 const VERSIONS_LIST_FILEPATH: String = LocalVersions.VERSIONS_LIST_FILEPATH
@@ -19,30 +21,31 @@ func _ready() -> void:
 	add_child(http_request) # Add the HTTPRequest node as child so it can be used
 	http_request.use_threads = true # Enable threads for http request
 	http_request.request_completed.connect(_on_http_request_completed)
+	catalog_updated.connect(_on_catalog_updated)
 
 	var version_updated_unix_timestamp: float = LocalVersions.get_catalog_last_updated_timestamp()
 	var current_unix_time: float = Time.get_unix_time_from_system()
-	var time_since_last_update = current_unix_time - version_updated_unix_timestamp
+	var time_since_last_update: float = current_unix_time - version_updated_unix_timestamp
 	if time_since_last_update >= CATALOG_UPDATE_INTERVAL:
-		LocalVersions.all_versions = get_versions() # Update the version list
+		get_versions() # Update the version list
 
 
-func get_versions() -> Variant:
+func get_versions() -> void:
 	if is_fetching_versions:
-		return null # Don't fetch versions if already
+		return # Don't fetch versions if already
 	is_fetching_versions = true
 	all_release_tags.clear()
-	var current_unix_time = Time.get_unix_time_from_system()
-	fetch_releases_from_github(1, 1) # TODO: REmove
-	return PackedStringArray()
+	# Fetch first page:
+	fetch_releases_from_github(get_api_request_url(30, 1))
 
 
-func fetch_releases_from_github(page: int, page_size: int) -> void:
+func fetch_releases_from_github(url: String) -> void:
 	var err: Error = http_request.request(
-		get_api_request_url(page_size, page),
+		url,
 		request_headers,
 		HTTPClient.METHOD_GET,
 	)
+	print(url)
 	if err != OK:
 		printerr("Error: Failed to fetch releases from Godot GitHub repo.")
 		print_debug(err)
@@ -66,7 +69,23 @@ func _on_http_request_completed(
 	for release: Dictionary in json:
 		all_release_tags.append(release.name)
 	# Fetch the next page if it exists
-	var next_page_url = get_next_page_url(headers)
+	var next_page_url: String = get_next_page_url(headers)
+	if next_page_url.is_empty():
+		# If next url is empty, all versions have been fetched
+		catalog_updated.emit()
+	else:
+		# If not null, fetch the next page
+		fetch_releases_from_github(next_page_url)
+
+
+func _on_catalog_updated() -> void:
+	is_fetching_versions = false
+	var current_unix_time: float = Time.get_unix_time_from_system()
+	LocalVersions.set_catalog_last_updated_timestamp(current_unix_time)
+	LocalVersions.all_versions = all_release_tags
+	LocalVersions.update_remote_versions_to_file(all_release_tags)
+	LocalVersions.update_installed_versions()
+	print("Remote version list updated!")
 
 
 func get_api_request_url(page_size: int, page_number: int) -> String:
@@ -85,5 +104,4 @@ func get_next_page_url(headers: PackedStringArray) -> String:
 	# Get the actual url from the link string
 	next_link = next_link.trim_prefix("<")
 	next_link = next_link.trim_suffix(">; rel=\"next\"")
-	print(next_link)
 	return next_link

@@ -99,6 +99,15 @@ func set_catalog_last_updated_timestamp(timestamp: float) -> void:
 		print_debug("New catalog timestamp could not be saved.")
 
 
+func update_remote_versions_to_file(versions: PackedStringArray) -> void:
+	open_version_list_file()
+	for version: String in versions:
+		# Check if version is already listed in the file. If not, add it as not installed
+		if not version_list_file.has_section_key(VERSIONS_SECTION, version):
+			version_list_file.set_value(VERSIONS_SECTION, version, false)
+	save_version_list_file()
+
+
 ## Refreshes the property [member installed_versions] to contain the same installed versions
 ## as the [member version_list_file] config file.
 func update_installed_versions() -> void:
