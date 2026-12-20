@@ -8,7 +8,7 @@ func _ready() -> void:
 	print("Args: ")
 	var i: int = 0
 	while i < args.size():
-		print(str(i) + ": " + args[i])
+		print_debug(str(i) + ": " + args[i])
 		i += 1
 
 	if args.size() == 0:
@@ -23,6 +23,10 @@ func _ready() -> void:
 		var pid: int = Launcher.launch_godot_binary(args[1], editor_args)
 		if pid == -1:
 			print_debug("Godot engine version [" + args[1] + "] failed to start")
+
+	if args.size() > 0 and args[0] == "list":
+		var local_versions: PackedStringArray = LocalVersions.installed_versions
+		print("\n".join(local_versions))
 
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.

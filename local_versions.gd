@@ -14,7 +14,7 @@ var installed_versions: PackedStringArray = PackedStringArray()
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
 	# Connect signals
-	Installer.install_complete.connect(_on_install_complete)
+	Installer.install_completed.connect(_on_install_complete)
 	# Check if versions directory exists
 	if not DirAccess.dir_exists_absolute(VERSIONS_DIRECTORY):
 		# Create the directory if doesn't exists
@@ -66,9 +66,10 @@ func _on_install_complete(version: String, successful: bool) -> void:
 		open_version_list_file()
 		set_version_installed(version, true)
 		save_version_list_file()
-		version_list_file.close()
 	else:
-		print("Skipping setting version " + version + " as installed because installation was unsuccessful.")
+		print("Skipping setting version "
+				+ version
+				+ " as installed because installation was unsuccessful.")
 
 
 ## Refreshes the property [member installed_versions] to contain the same installed versions
@@ -106,7 +107,6 @@ func set_local_versions_as_installed() -> void:
 					+ directory_name
 					+ "] is not a recognized Godot version.")
 	save_version_list_file() # Save changes to version list file
-	version_list_file.close() # Close version list file
 
 
 ## Sets the status (installed/not installed) of a Godot version found in the version list.

@@ -1,5 +1,5 @@
 {
 	"auto_format_on_save": true,
 	"auto_lint_on_save": true,
-	"binary_path": "/home/elias/.local/bin/gdstyle"
+	"binary_path": "/home/elias/gamedev/projects/godot/godot-hub/addons/gdstyle/bin/gdstyle"
 }
