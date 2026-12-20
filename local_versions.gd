@@ -13,6 +13,8 @@ var installed_versions: PackedStringArray = PackedStringArray()
 
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
+	# Connect signals
+	Installer.install_complete.connect(_on_install_complete)
 	# Check if versions directory exists
 	if not DirAccess.dir_exists_absolute(VERSIONS_DIRECTORY):
 		# Create the directory if doesn't exists
@@ -34,16 +36,39 @@ func remove_local_version(version: String) -> bool:
 	var version_directory_path: String = VERSIONS_DIRECTORY + "/" + version
 	if DirAccess.dir_exists_absolute(version_directory_path):
 		if open_version_list_file(): # Returns false if version list file could not be opened
-			set_version_status(version, false) # Set status = not installed for this version
+			set_version_installed(version, false) # Set status = not installed for this version
 			if save_version_list_file(): # Returns false if the config file could not be saved
-				# Finally if the change to config file was successful, remove the version directory
-				OS.move_to_trash(version_directory_path) # Move to trash instead of permanently deleting
+				# Finally if the change to config file was successful, move the version directory to
+				# trash
+				var err: Error = OS.move_to_trash(version_directory_path)
+				if err != OK:
+					printerr("Error while deleting version "
+							+ version
+							+ ": Could not move version directory ["
+							+ version_directory_path
+							+ "] to trash.")
+					print_debug(err)
+					# Because the removal was unsuccessful, try to set the version as installed
+					set_version_installed(version, true)
+					save_version_list_file()
+					return false
 				# Remove version from installed versions list
 				var version_index: int = installed_versions.find(version)
 				installed_versions.remove_at(version_index)
 				return true # Version removal was successful so return true
 	# Return false if there were any problems with deleting the version
 	return false
+
+
+func _on_install_complete(version: String, successful: bool) -> void:
+	if successful:
+		installed_versions.append(version)
+		open_version_list_file()
+		set_version_installed(version, true)
+		save_version_list_file()
+		version_list_file.close()
+	else:
+		print("Skipping setting version " + version + " as installed because installation was unsuccessful.")
 
 
 ## Refreshes the property [member installed_versions] to contain the same installed versions
@@ -72,7 +97,7 @@ func set_local_versions_as_installed() -> void:
 	installed_versions.clear() # Clear the list of currently installed versions
 	for directory_name: String in subdirectories:
 		if directory_name in all_versions:
-			set_version_status(directory_name, true) # Set version status as installed
+			set_version_installed(directory_name, true) # Set version status as installed
 			installed_versions.append(directory_name)
 		else:
 			printerr("Warning: Subdirectory ["
@@ -87,7 +112,7 @@ func set_local_versions_as_installed() -> void:
 ## Sets the status (installed/not installed) of a Godot version found in the version list.
 ## [param version] Version tag, example: "4.8-stable", "4.7.2-stable"
 ## [param is_installed] Is this version installed locally
-func set_version_status(version: String, is_installed: bool) -> void:
+func set_version_installed(version: String, is_installed: bool) -> void:
 	# Section=VERSION, key=version, value(is installed)=true if version is currently installed
 	version_list_file.set_value(VERSIONS, version, is_installed)
 
