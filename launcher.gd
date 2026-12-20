@@ -11,4 +11,4 @@ func launch_godot_binary(version: String, arguments: PackedStringArray) -> int:
 	var path_to_binary: String = version
 	# Open the selected godot version
 	var process_id: int = OS.create_process(path_to_binary, arguments)
-	return process_id;
+	return process_id

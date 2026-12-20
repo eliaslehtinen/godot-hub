@@ -36,6 +36,10 @@ window/stretch/aspect="expand"
 
 run/main_run_args="-- run /home/elias/gamedev/tools/godot/Godot_v4.8-stable_linux.x86_64s --path /home/elias/gamedev/projects/godot/godot-hubs"
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/gdstyle/plugin.cfg")
+
 [gui]
 
 common/auto_focus_strategy=1

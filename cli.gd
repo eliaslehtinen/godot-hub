@@ -10,11 +10,11 @@ func _ready() -> void:
 	while i < args.size():
 		print(str(i) + ": " + args[i])
 		i += 1
-	
+
 	if args.size() == 0:
 		print("Usage: TODO: print help text here")
 		return
-	
+
 	if args.size() > 1 and args[0] == "run":
 		# Arguments which the user has given for the Godot editor to be launced
 		var editor_args: PackedStringArray = PackedStringArray()
