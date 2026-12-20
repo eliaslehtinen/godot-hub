@@ -21,6 +21,7 @@ config/icon="res://icon.svg"
 
 Launcher="*uid://rdiytc5w0ce2"
 CLI="*uid://bt6gxlgngiuhs"
+LocalVersions="*uid://bmft3gw1ypaqh"
 
 [debug]
 

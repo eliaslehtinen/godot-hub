@@ -1,0 +1,92 @@
+extends Node
+
+const VERSIONS: String = "Versions"
+const VERSIONS_DIRECTORY: String = "user://versions"
+const VERSIONS_LIST_FILEPATH: String = VERSIONS_DIRECTORY + "/local-versions.cfg"
+
+var version_list_file: ConfigFile = ConfigFile.new()
+var all_versions: PackedStringArray = PackedStringArray()
+var installed_versions: PackedStringArray = PackedStringArray()
+
+
+# Called when the node enters the scene tree for the first time.
+func _ready() -> void:
+	# Check if versions directory exists
+	if not DirAccess.dir_exists_absolute(VERSIONS_DIRECTORY):
+		# Create the directory if doesn't exists
+		DirAccess.make_dir_absolute(VERSIONS_DIRECTORY)
+		# Create a config file for keeping a list of downloaded versions
+		version_list_file.save(VERSIONS_LIST_FILEPATH)
+	else:
+		# If versions directory exists, mark currently installed versions as installed
+		set_local_versions_as_installed()
+
+
+func get_installed_versions() -> void:
+	open_version_list_file() # Open version list file
+	# Get keys from the versions section. (Keys are the version tags)
+	all_versions = version_list_file.get_section_keys(VERSIONS)
+	installed_versions.clear() # Remove existing values from list.
+	for version: String in all_versions:
+		# Check if version is installed (value is true)
+		if version_list_file.get_value(VERSIONS, version):
+			# Add installed versions to the list
+			installed_versions.append(version)
+
+
+## Iterates through Godot versions currently installed in [constant VERSIONS_DIRECTORY]
+## and sets them as installed in the version list (config file).
+## Prints a Error level warning if a subdirectory has a name other than a recognized Godot version.
+func set_local_versions_as_installed() -> void:
+	# Get list of subdirectories.
+	# Each version is inside a subdirectory named like the version tag.
+	# For example: "user://versions/8.4-stable"
+	var subdirectories: PackedStringArray = DirAccess.get_directories_at(VERSIONS_DIRECTORY)
+	open_version_list_file() # Open version list file
+	installed_versions.clear() # Clear the list of currently installed versions
+	for directory_name: String in subdirectories:
+		if directory_name in all_versions:
+			set_version_status(directory_name, true) # Set version status as installed
+			installed_versions.append(directory_name)
+		else:
+			printerr("Warning: Subdirectory "
+					+ ProjectSettings.globalize_path(VERSIONS_DIRECTORY)
+					+ "/"
+					+ directory_name
+					+ " is not a recognized Godot version.")
+	save_version_list_file() # Save changes to version list file
+	version_list_file.close() # Close version list file
+
+
+## Sets the status (installed/not installed) of a Godot version found in the version list.
+## [param version] Version tag, example: "4.8-stable", "4.7.2-stable"
+## [param is_installed] Is this version installed locally
+func set_version_status(version: String, is_installed: bool) -> void:
+	# Section=VERSION, key=version, value(is installed)=true if version is currently installed
+	version_list_file.set_value(VERSIONS, version, is_installed)
+
+
+## Opens the config file containing a list of installed Godot versions.
+## Returns true if the operation was successful, false if an error happened
+func open_version_list_file() -> bool:
+	var err: Error = version_list_file.load(VERSIONS_LIST_FILEPATH)
+	if err != OK:
+		printerr("Error: Could not open local version list ["
+				+ ProjectSettings.globalize_path(VERSIONS_LIST_FILEPATH)
+				+ "]. A new config file will be created.")
+		print_debug(err)
+		return false
+	return true
+
+
+## Saves the list of installed Godot versions to a config file.
+## Returns true if the operation was successful, false if an error happened
+func save_version_list_file() -> bool:
+	var err: Error = version_list_file.save(VERSIONS_LIST_FILEPATH)
+	if err != OK:
+		printerr("Error: Could not save local version list to file ["
+				+ ProjectSettings.globalize_path(VERSIONS_LIST_FILEPATH)
+				+ "].")
+		print_debug(err)
+		return false
+	return true
