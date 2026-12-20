@@ -2,7 +2,9 @@ extends Node
 ## Keeps track of currently installed versions and all available versions
 ## by reading and editing the config file in [constant VERSIONS_LIST_FILEPATH].
 
-const VERSIONS: String = "Versions"
+const METADATA_SECTION: String = "Metadata"
+const CATALOG_UPDATED_TIMESTAMP_KEY: String = "LastUpdated"
+const VERSIONS_SECTION: String = "Versions"
 const VERSIONS_DIRECTORY: String = "user://versions"
 const VERSIONS_LIST_FILEPATH: String = VERSIONS_DIRECTORY + "/local-versions.cfg"
 
@@ -72,16 +74,41 @@ func _on_install_complete(version: String, successful: bool) -> void:
 				+ " as installed because installation was unsuccessful.")
 
 
+## Returns the timestamp of last catalog update.
+## Returns 0 if timestamp doesn't exist or if an error happens.
+func get_catalog_last_updated_timestamp() -> float:
+	if open_version_list_file(): # Returns false if file could not be opened
+		var timestamp: float = version_list_file.get_value(
+			METADATA_SECTION,
+			CATALOG_UPDATED_TIMESTAMP_KEY,
+			0.0
+		)
+		return timestamp
+	return 0.0
+
+
+func set_catalog_last_updated_timestamp(timestamp: float) -> void:
+	if open_version_list_file():
+		version_list_file.set_value(
+			METADATA_SECTION,
+			CATALOG_UPDATED_TIMESTAMP_KEY,
+			timestamp
+		)
+		if save_version_list_file():
+			return
+		print_debug("New catalog timestamp could not be saved.")
+
+
 ## Refreshes the property [member installed_versions] to contain the same installed versions
 ## as the [member version_list_file] config file.
 func update_installed_versions() -> void:
 	open_version_list_file() # Open version list file
 	# Get keys from the versions section. (Keys are the version tags)
-	all_versions = version_list_file.get_section_keys(VERSIONS)
+	all_versions = version_list_file.get_section_keys(VERSIONS_SECTION)
 	installed_versions.clear() # Remove existing values from list.
 	for version: String in all_versions:
 		# Check if version is installed (value is true)
-		if version_list_file.get_value(VERSIONS, version):
+		if version_list_file.get_value(VERSIONS_SECTION, version):
 			# Add installed versions to the list
 			installed_versions.append(version)
 
@@ -114,7 +141,7 @@ func set_local_versions_as_installed() -> void:
 ## [param is_installed] Is this version installed locally
 func set_version_installed(version: String, is_installed: bool) -> void:
 	# Section=VERSION, key=version, value(is installed)=true if version is currently installed
-	version_list_file.set_value(VERSIONS, version, is_installed)
+	version_list_file.set_value(VERSIONS_SECTION, version, is_installed)
 
 
 ## Opens the config file containing a list of installed Godot versions.

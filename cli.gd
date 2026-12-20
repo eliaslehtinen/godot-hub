@@ -28,6 +28,9 @@ func _ready() -> void:
 		var local_versions: PackedStringArray = LocalVersions.installed_versions
 		print("\n".join(local_versions))
 
+	if args.size() > 0 and args[0] == "refresh-remote-list":
+		Catalog.get_versions()
+
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:

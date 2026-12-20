@@ -23,6 +23,7 @@ Launcher="*uid://rdiytc5w0ce2"
 CLI="*uid://bt6gxlgngiuhs"
 LocalVersions="*uid://bmft3gw1ypaqh"
 Installer="*uid://b8kmetrac7wjg"
+Catalog="*uid://1m3nle7oov8h"
 
 [debug]
 
@@ -36,7 +37,7 @@ window/stretch/aspect="expand"
 
 [editor]
 
-run/main_run_args="-- run /home/elias/gamedev/tools/godot/Godot_v4.8-stable_linux.x86_64s --path /home/elias/gamedev/projects/godot/godot-hubs"
+run/main_run_args="-- refresh-remote-lists"
 
 [editor_plugins]
 
