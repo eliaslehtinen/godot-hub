@@ -73,8 +73,7 @@ func _on_http_request_completed(
 				+ " Response code: "
 				+ str(response_code))
 		return
-	else:
-		print("Status code: " + str(response_code))
+	print("Status code: " + str(response_code))
 	# Convert the response body into JSON and save the required data (release tags) to an array
 	var json: Variant = JSON.parse_string(body.get_string_from_utf8())
 	for release: Dictionary in json:

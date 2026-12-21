@@ -47,6 +47,8 @@ func queue_next_install(version: String) -> void:
 func _on_install_completed(_version_tag: String, _successful: bool) -> void:
 	# Reset version_tag member variable
 	version_tag = ""
+	version_directory_path = ""
+	version_download_file = ""
 	if not install_queue.is_empty():
 		# If there are versions in the queue, start installing the next version
 		var next_version: String = install_queue.get(0)
@@ -146,7 +148,9 @@ func download_zip(url: String, file: String) -> void:
 	)
 	print("HTTP GET: " + url)
 	if err != OK:
-		printerr("Error: Failed to fetch release " + version_tag + " binary from Godot GitHub repo.")
+		printerr("Error: Failed to fetch release "
+				+ version_tag
+				+ " binary from Godot GitHub repo.")
 		print_debug(err)
 
 
@@ -165,7 +169,42 @@ func _on_http_download_request_completed(
 		return
 	print("Status code: " + str(response_code))
 	# EXTRA: Check the checksum
-	# Unzip the file (and remove the unnecessary zip file)
+	# Unzip the file
+	unzip_file(version_directory_path, version_download_file)
+	var binary_path: String = version_download_file.trim_suffix(".zip")
+	# Remove the unnecessary zip file
+	DirAccess.remove_absolute(version_download_file)
 	# Set permissions so the Godot binary is executable
+	var permissions: int = (FileAccess.get_unix_permissions(binary_path)
+			| FileAccess.UNIX_EXECUTE_OWNER
+			| FileAccess.UNIX_EXECUTE_GROUP
+			| FileAccess.UNIX_EXECUTE_OTHER)
+	FileAccess.set_unix_permissions(binary_path, permissions)
 	# Send signal when installation is complete with version tag
 	install_completed.emit(version_tag, true)
+
+
+func unzip_file(directory: String, zip_file_path: String) -> void:
+	# Extract all files from a ZIP archive, preserving the directories within.
+	# This acts like the "Extract all" functionality from most archive managers.
+	var reader: ZIPReader = ZIPReader.new()
+	reader.open(zip_file_path)
+	var root_dir: DirAccess = DirAccess.open(directory)
+
+	var files: PackedStringArray = reader.get_files()
+	for file_path: String in files:
+		# If the current entry is a directory.
+		if file_path.ends_with("/"):
+			root_dir.make_dir_recursive(file_path)
+			continue
+		# Write file contents, creating folders automatically when needed.
+		# Not all ZIP archives are strictly ordered, so we need to do this in case
+		# the file entry comes before the folder entry.
+		root_dir.make_dir_recursive(root_dir.get_current_dir().path_join(file_path).get_base_dir())
+		var file: FileAccess = FileAccess.open(
+			root_dir.get_current_dir().path_join(file_path),
+			FileAccess.WRITE,
+		)
+		var buffer: PackedByteArray = reader.read_file(file_path)
+		file.store_buffer(buffer)
+	print("Unzipped " + zip_file_path)
