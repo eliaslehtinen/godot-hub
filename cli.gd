@@ -5,11 +5,6 @@ extends Node
 func _ready() -> void:
 	# Read command line arguments given in initial command
 	var args: PackedStringArray = OS.get_cmdline_user_args()
-	print("Args: ")
-	var i: int = 0
-	while i < args.size():
-		print_debug(str(i) + ": " + args[i])
-		i += 1
 
 	if args.size() == 0:
 		print("Usage: TODO: print help text here")
@@ -32,10 +27,19 @@ func _ready() -> void:
 		Catalog.get_versions()
 
 	if args.size() > 1 and args[0] == "install":
-		var version_to_install: String = args[1]
-		Installer.queue_next_install(version_to_install)
+		var i: int = 1
+		while i < args.size():
+			var version_to_install: String = args[i]
+			Installer.queue_next_install(version_to_install)
+			i += 1
+	if args.size() > 1 and args[0] == "remove":
+		var i: int = 1
+		while i < args.size():
+			var version_to_remove: String = args[i]
+			LocalVersions.remove_local_version(version_to_remove)
+			i += 1
 
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	pass

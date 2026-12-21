@@ -43,7 +43,7 @@ func remove_local_version(version: String) -> bool:
 			if save_version_list_file(): # Returns false if the config file could not be saved
 				# Finally if the change to config file was successful, move the version directory to
 				# trash
-				var err: Error = OS.move_to_trash(version_directory_path)
+				var err: Error = OS.move_to_trash(ProjectSettings.globalize_path(version_directory_path))
 				if err != OK:
 					printerr("Error while deleting version "
 							+ version

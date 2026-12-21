@@ -15,7 +15,8 @@ var request_headers: PackedStringArray = PackedStringArray(
 		"X-GitHub-Api-Version: 2026-03-10"])
 var http_api_request: HTTPRequest = HTTPRequest.new()
 var http_download_request: HTTPRequest = HTTPRequest.new()
-var linux_x86_64_regex: RegEx = RegEx.create_from_string("Godot_v.+linux\\.x86_64.zip")
+var godot4_linux_x86_64_regex: RegEx = RegEx.create_from_string("Godot_v.+_linux\\.x86_64\\.zip")
+var godot3_linux_x86_64_regex: RegEx = RegEx.create_from_string("Godot_v.+_x11\\.64\\.zip")
 var version_directory_path: String
 var version_download_file: String
 var version_tag: String
@@ -112,8 +113,15 @@ func _on_http_api_request_completed(
 	var json: Variant = JSON.parse_string(body.get_string_from_utf8())
 	var assets: Array = json.assets
 	var download_url: String = ""
+	var file_regex: RegEx
+	match version_tag[0].to_int():
+		4:
+			file_regex = godot4_linux_x86_64_regex
+		3, 2, 1:
+			file_regex = godot3_linux_x86_64_regex
+
 	for asset: Dictionary in assets:
-		var regex_match: Variant = linux_x86_64_regex.search(asset.name)
+		var regex_match: Variant = file_regex.search(asset.name)
 		if regex_match == null:
 			continue
 		else: # If regex match isn't null, this is the correct asset
