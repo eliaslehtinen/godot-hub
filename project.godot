@@ -20,10 +20,10 @@ config/icon="res://icon.svg"
 [autoload]
 
 Launcher="*uid://rdiytc5w0ce2"
-LocalVersions="*uid://bmft3gw1ypaqh"
 GodotReleaseTag="*uid://dv36u32dwq7bh"
 Installer="*uid://b8kmetrac7wjg"
 Catalog="*uid://1m3nle7oov8h"
+LocalVersions="*uid://bmft3gw1ypaqh"
 CLI="*uid://bt6gxlgngiuhs"
 
 [debug]
@@ -38,7 +38,7 @@ window/stretch/aspect="expand"
 
 [editor]
 
-run/main_run_args="-- run 4.8-stable"
+run/main_run_args="-- list-remote"
 
 [editor_plugins]
 

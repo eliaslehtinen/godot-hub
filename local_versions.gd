@@ -26,7 +26,14 @@ func _ready() -> void:
 	elif get_catalog_last_updated_timestamp() > 0.0:
 		# If versions directory exists and the catalog has been updated atleast once before,
 		# mark currently installed versions as installed.
+		all_versions = get_all_versions_from_config_file()
 		set_local_versions_as_installed()
+
+
+func get_all_versions_from_config_file() -> PackedStringArray:
+	open_version_list_file()
+	var versions: PackedStringArray = version_list_file.get_section_keys(VERSIONS_SECTION)
+	return versions
 
 
 ## Removes/Uninstalls the specified version by deleting the directory for that version.
@@ -107,6 +114,7 @@ func update_remote_versions_to_file(versions: PackedStringArray) -> void:
 		if not version_list_file.has_section_key(VERSIONS_SECTION, version):
 			version_list_file.set_value(VERSIONS_SECTION, version, false)
 	save_version_list_file()
+	print("Remote version list updated")
 
 
 ## Refreshes the property [member installed_versions] to contain the same installed versions

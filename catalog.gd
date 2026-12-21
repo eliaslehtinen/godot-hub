@@ -28,11 +28,50 @@ func _ready() -> void:
 	http_request.request_completed.connect(_on_http_request_completed)
 	catalog_updated.connect(_on_catalog_updated)
 
+	# Load version list from config file
+	all_release_tags = LocalVersions.get_all_versions_from_config_file()
+	stable_release_tags = PackedStringArray(
+			Array(all_release_tags).filter(func(s: String) -> bool: return s.contains("stable")))
+	rc_release_tags = PackedStringArray(
+			Array(all_release_tags).filter(func(s: String) -> bool: return s.contains("rc")))
+	beta_release_tags = PackedStringArray(
+			Array(all_release_tags).filter(func(s: String) -> bool: return s.contains("beta")))
+	dev_release_tags = PackedStringArray(
+			Array(all_release_tags).filter(func(s: String) -> bool: return s.contains("dev")))
+
 	var version_updated_unix_timestamp: float = LocalVersions.get_catalog_last_updated_timestamp()
 	var current_unix_time: float = Time.get_unix_time_from_system()
 	var time_since_last_update: float = current_unix_time - version_updated_unix_timestamp
 	if time_since_last_update >= CATALOG_UPDATE_INTERVAL:
 		get_versions() # Update the version list
+
+
+## Returns a list of Godot versions available for download.
+## Currently only Godot 4 is supported
+## [param include_rc] Include rc versions in the list
+## [param include_beta] Include beta versions in the list
+## [param include_dev] Include dev versions in the list
+## [param include_stable] Include stable versions in the list
+func list_remote_versions(
+	include_rc: bool = false,
+	include_beta: bool = false,
+	include_dev: bool = false,
+	include_stable: bool = true,
+) -> PackedStringArray:
+	var list: Array = Array()
+	if include_stable:
+		list = stable_release_tags
+	if include_rc:
+		list.append_array(rc_release_tags)
+	if include_beta:
+		list.append_array(beta_release_tags)
+	if include_dev:
+		list.append_array(dev_release_tags)
+	# Limit listed versions to Godot 4
+	list = list.filter(func(s: String) -> bool: return s.begins_with("4."))
+	var packed_list: PackedStringArray = PackedStringArray(list)
+	GodotReleaseTag.insertion_sort(packed_list, true)
+	return packed_list
 
 
 func get_versions() -> void:

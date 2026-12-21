@@ -24,6 +24,35 @@ func _ready() -> void:
 		var local_versions: PackedStringArray = LocalVersions.installed_versions
 		print("\n".join(local_versions))
 
+	if args.size() > 0 and args[0] == "list-remote":
+		var include_rc: bool = false
+		var include_beta: bool = false
+		var include_dev: bool = false
+		var include_stable: bool = true
+		var i: int = 1
+		while i < args.size():
+			match args[i]:
+				"--rc":
+					print("Include RC")
+					include_rc = true
+				"--beta":
+					print("Include Beta")
+					include_beta = true
+				"--dev":
+					print("Include dev")
+					include_dev = true
+				"--no-stable":
+					print("Exclude stable")
+					include_stable = false
+			i += 1
+		print("Available versions: ")
+		print("\n".join(Catalog.list_remote_versions(
+			include_rc,
+			include_beta,
+			include_dev,
+			include_stable
+		)))
+
 	if args.size() > 0 and args[0] == "refresh-remote-list":
 		Catalog.get_versions()
 
