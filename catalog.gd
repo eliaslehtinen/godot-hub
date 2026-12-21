@@ -54,7 +54,7 @@ func fetch_releases_from_github(url: String) -> void:
 		request_headers,
 		HTTPClient.METHOD_GET,
 	)
-	print(url)
+	print("HTTP GET: " + url)
 	if err != OK:
 		printerr("Error: Failed to fetch releases from Godot GitHub repo.")
 		print_debug(err)
@@ -73,6 +73,8 @@ func _on_http_request_completed(
 				+ " Response code: "
 				+ str(response_code))
 		return
+	else:
+		print("Status code: " + str(response_code))
 	# Convert the response body into JSON and save the required data (release tags) to an array
 	var json: Variant = JSON.parse_string(body.get_string_from_utf8())
 	for release: Dictionary in json:

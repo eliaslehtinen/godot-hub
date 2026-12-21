@@ -31,6 +31,10 @@ func _ready() -> void:
 	if args.size() > 0 and args[0] == "refresh-remote-list":
 		Catalog.get_versions()
 
+	if args.size() > 1 and args[0] == "install":
+		var version_to_install: String = args[1]
+		Installer.queue_next_install(version_to_install)
+
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:

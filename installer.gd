@@ -5,29 +5,47 @@ extends Node
 signal install_completed(version_tag: String, successful: bool)
 
 const VERSIONS_DIRECTORY: String = LocalVersions.VERSIONS_DIRECTORY
+const GODOT_RELEASE_URL: String = "https://api.github.com/repos/godotengine/godot-builds/releases/tags/"
 
 var download_progress: float = 0.0 ## The percentage of an ongoing download
 var currently_installing: bool = false
 var install_queue: PackedStringArray ## A list of versions to be installed
+var request_headers: PackedStringArray = PackedStringArray(
+		["Accept: application/vnd.github+json",
+		"X-GitHub-Api-Version: 2026-03-10"])
+var http_api_request: HTTPRequest = HTTPRequest.new()
+var http_download_request: HTTPRequest = HTTPRequest.new()
+var linux_x86_64_regex: RegEx = RegEx.create_from_string("Godot_v.+linux\\.x86_64.zip")
+var version_directory_path: String
+var version_download_file: String
+var version_tag: String
 
 
 func _ready() -> void:
 	install_completed.connect(_on_install_completed)
+	add_child(http_api_request) # Add the HTTPRequest node as child so it can be used
+	http_api_request.use_threads = true # Enable threads for http request
+	http_api_request.request_completed.connect(_on_http_api_request_completed)
+	add_child(http_download_request) # Add the HTTPRequest node as child so it can be used
+	http_download_request.use_threads = true # Enable threads for http request
+	http_download_request.request_completed.connect(_on_http_download_request_completed)
 
 
 ## If there are no other versions in the install queue, start installing this version.
 ## If currently installing another version, add version to install queue.
-func queue_next_install(version_tag: String) -> void:
+func queue_next_install(version: String) -> void:
 	# If currently installing, add the version to the queue and stop.
 	# Queue will be emptied (installed) one at a time.
 	if currently_installing:
-		install_queue.append(version_tag)
+		install_queue.append(version)
 		return
 	# If currently not installing, start installing this version
-	install_version(version_tag)
+	install_version(version)
 
 
 func _on_install_completed(_version_tag: String, _successful: bool) -> void:
+	# Reset version_tag member variable
+	version_tag = ""
 	if not install_queue.is_empty():
 		# If there are versions in the queue, start installing the next version
 		var next_version: String = install_queue.get(0)
@@ -42,33 +60,104 @@ func _on_install_completed(_version_tag: String, _successful: bool) -> void:
 ## If a download is already ongoing, add the version to the install queue.
 ## If there are versions in the queue when install is complete,
 ## take the next version from the queue and install it.
-## [param version_tag] Version to be installed. For example: "4.8-stable", "4.7.2-stable"
+## [param version] Version to be installed. For example: "4.8-stable", "4.7.2-stable"
 ## Returns true if install was successful and false if there was an error
 ## or the version could not be found.
-func install_version(version_tag: String) -> void:
+func install_version(version: String) -> void:
 	currently_installing = true
+	version_tag = version
 	# Create folder for this version
-	var version_directory_path: String = VERSIONS_DIRECTORY + "/" + "version_tag"
-	var err: Error = DirAccess.make_dir_absolute(version_directory_path)
-	if err != OK:
-		printerr("Error: Could not create new directory [" + version_directory_path + "].")
-		print_debug(err)
-		currently_installing = false
-		install_completed.emit(version_tag, false)
-		return
-	# If no error when creating directory for version, continue forward
+	version_directory_path = VERSIONS_DIRECTORY + "/" + version_tag
+	if not DirAccess.dir_exists_absolute(version_directory_path):
+		var err: Error = DirAccess.make_dir_absolute(version_directory_path)
+		if err != OK:
+			printerr("Error: Could not create new directory [" + version_directory_path + "].")
+			print_debug(err)
+			currently_installing = false
+			install_completed.emit(version_tag, false)
+	download_version()
 
-	# Download the version from GitHub
+
+## Downloads the version from Godot's GitHub over HTTP.
+## The file is downloaded into a directory user://versions/<version-tag>/
+func download_version() -> void:
+	# Fetch release data and find the correct file to download
+	var url: String = GODOT_RELEASE_URL + version_tag
+	var err: Error = http_api_request.request(
+		url,
+		request_headers,
+		HTTPClient.METHOD_GET,
+	)
+	print("HTTP GET: " + url)
+	if err != OK:
+		printerr("Error: Failed to fetch release " + version_tag + " data from Godot GitHub repo.")
+		print_debug(err)
+
+
+func _on_http_api_request_completed(
+	result: int,
+	response_code: int,
+	_headers: PackedStringArray,
+	body: PackedByteArray,
+) -> void:
+	# Check if request was successful (response 200 OK)
+	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
+		printerr("HTTP Request was not successful. Result: "
+				+ str(result)
+				+ " Response code: "
+				+ str(response_code))
+		return
+	print("Status code: " + str(response_code))
+	# Convert the response body into JSON and save the required data (release tags) to an array
+	var json: Variant = JSON.parse_string(body.get_string_from_utf8())
+	var assets: Array = json.assets
+	var download_url: String = ""
+	for asset: Dictionary in assets:
+		var regex_match: Variant = linux_x86_64_regex.search(asset.name)
+		if regex_match == null:
+			continue
+		else: # If regex match isn't null, this is the correct asset
+			version_download_file = version_directory_path + "/" + asset.name
+			download_url = asset.browser_download_url
+			break
+	if download_url.length() == 0:
+		printerr("Linux x86 64 binary could not be found for this version")
+		return
+	download_zip(download_url, version_download_file)
+
+
+## Downloads the godot binary zip file from GitHub.
+## [param url] URL of the get request to download the file.
+## [param file] Path to the local file where the download will be saved.
+func download_zip(url: String, file: String) -> void:
+	http_download_request.download_file = file
+	var err: Error = http_download_request.request(
+		url,
+		request_headers,
+		HTTPClient.METHOD_GET,
+	)
+	print("HTTP GET: " + url)
+	if err != OK:
+		printerr("Error: Failed to fetch release " + version_tag + " binary from Godot GitHub repo.")
+		print_debug(err)
+
+
+func _on_http_download_request_completed(
+	result: int,
+	response_code: int,
+	_headers: PackedStringArray,
+	_body: PackedByteArray,
+) -> void:
+	# Check if request was successful (response 200 OK)
+	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
+		printerr("HTTP Request was not successful. Result: "
+				+ str(result)
+				+ " Response code: "
+				+ str(response_code))
+		return
+	print("Status code: " + str(response_code))
 	# EXTRA: Check the checksum
 	# Unzip the file (and remove the unnecessary zip file)
 	# Set permissions so the Godot binary is executable
 	# Send signal when installation is complete with version tag
 	install_completed.emit(version_tag, true)
-	return
-
-
-## Downloads the version from Godot's GitHub over HTTP.
-## The file is downloaded into a directory user://versions/<version-tag>
-## [param version_tag] Version to be downloaded. For example: "4.8-stable", "4.7.2-stable"
-func download_version(version_tag: String) -> bool:
-	return false
