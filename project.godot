@@ -38,7 +38,7 @@ window/stretch/aspect="expand"
 
 [editor]
 
-run/main_run_args="-- install 4.8-stable 4.8-dev7 3.3.2-stable 2.0.4.1-stable 1.1-stable"
+run/main_run_args="-- run 4.8-stable"
 
 [editor_plugins]
 

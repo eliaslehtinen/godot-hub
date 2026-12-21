@@ -18,6 +18,7 @@ func _ready() -> void:
 		var pid: int = Launcher.launch_godot_binary(args[1], editor_args)
 		if pid == -1:
 			print_debug("Godot engine version [" + args[1] + "] failed to start")
+		# TODO: Make an option for automatically closing the hub on Godot version start
 
 	if args.size() > 0 and args[0] == "list":
 		var local_versions: PackedStringArray = LocalVersions.installed_versions
