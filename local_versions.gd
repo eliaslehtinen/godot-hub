@@ -23,8 +23,9 @@ func _ready() -> void:
 		DirAccess.make_dir_absolute(VERSIONS_DIRECTORY)
 		# Create a config file for keeping a list of downloaded versions
 		version_list_file.save(VERSIONS_LIST_FILEPATH)
-	else:
-		# If versions directory exists, mark currently installed versions as installed
+	elif get_catalog_last_updated_timestamp() > 0.0:
+		# If versions directory exists and the catalog has been updated atleast once before,
+		# mark currently installed versions as installed.
 		set_local_versions_as_installed()
 
 

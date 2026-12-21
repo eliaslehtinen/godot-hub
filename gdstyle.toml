@@ -1,1 +1,2 @@
 max_nesting_depth = 6
+max_branches = 9

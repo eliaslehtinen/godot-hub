@@ -24,6 +24,7 @@ CLI="*uid://bt6gxlgngiuhs"
 LocalVersions="*uid://bmft3gw1ypaqh"
 Installer="*uid://b8kmetrac7wjg"
 Catalog="*uid://1m3nle7oov8h"
+GodotReleaseTag="*uid://dv36u32dwq7bh"
 
 [debug]
 

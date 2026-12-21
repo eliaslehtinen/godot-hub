@@ -7,12 +7,17 @@ signal catalog_updated
 const CATALOG_UPDATE_INTERVAL: float = 6 * 60 * 60 # 6 hours in seconds
 const GODOT_RELEASES_URL: String = "https://api.github.com/repos/godotengine/godot-builds/releases"
 const VERSIONS_LIST_FILEPATH: String = LocalVersions.VERSIONS_LIST_FILEPATH
+const RESTULTS_PER_PAGE: int = 100
 
 var request_headers: PackedStringArray = PackedStringArray(
 		["Accept: application/vnd.github+json",
 		"X-GitHub-Api-Version: 2026-03-10"])
 var http_request: HTTPRequest = HTTPRequest.new()
 var all_release_tags: PackedStringArray = PackedStringArray()
+var stable_release_tags: PackedStringArray = PackedStringArray()
+var rc_release_tags: PackedStringArray = PackedStringArray()
+var beta_release_tags: PackedStringArray = PackedStringArray()
+var dev_release_tags: PackedStringArray = PackedStringArray()
 var is_fetching_versions: bool = false
 var next_page_url_regex: RegEx = RegEx.create_from_string("<[^<>]+>; rel=\\\"next\\\"")
 
@@ -35,8 +40,12 @@ func get_versions() -> void:
 		return # Don't fetch versions if already
 	is_fetching_versions = true
 	all_release_tags.clear()
+	stable_release_tags.clear()
+	rc_release_tags.clear()
+	beta_release_tags.clear()
+	dev_release_tags.clear()
 	# Fetch first page:
-	fetch_releases_from_github(get_api_request_url(30, 1))
+	fetch_releases_from_github(get_api_request_url(RESTULTS_PER_PAGE, 1))
 
 
 func fetch_releases_from_github(url: String) -> void:
@@ -67,7 +76,17 @@ func _on_http_request_completed(
 	# Convert the response body into JSON and save the required data (release tags) to an array
 	var json: Variant = JSON.parse_string(body.get_string_from_utf8())
 	for release: Dictionary in json:
-		all_release_tags.append(release.name)
+		var release_tag: String = release.name
+		#all_release_tags.append(release_tag)
+		if release_tag.ends_with("stable"):
+			stable_release_tags.append(release_tag)
+		elif release_tag.contains("rc"):
+			rc_release_tags.append(release_tag)
+		elif release_tag.contains("beta"):
+			beta_release_tags.append(release_tag)
+		elif release_tag.contains("dev"):
+			dev_release_tags.append(release_tag)
+
 	# Fetch the next page if it exists
 	var next_page_url: String = get_next_page_url(headers)
 	if next_page_url.is_empty():
@@ -82,10 +101,24 @@ func _on_catalog_updated() -> void:
 	is_fetching_versions = false
 	var current_unix_time: float = Time.get_unix_time_from_system()
 	LocalVersions.set_catalog_last_updated_timestamp(current_unix_time)
+	all_release_tags.append_array(stable_release_tags)
+	all_release_tags.append_array(rc_release_tags)
+	all_release_tags.append_array(beta_release_tags)
+	all_release_tags.append_array(dev_release_tags)
 	LocalVersions.all_versions = all_release_tags
 	LocalVersions.update_remote_versions_to_file(all_release_tags)
-	LocalVersions.update_installed_versions()
+	LocalVersions.set_local_versions_as_installed()
 	print("Remote version list updated!")
+	GodotReleaseTag.insertion_sort(stable_release_tags, true)
+	GodotReleaseTag.insertion_sort(rc_release_tags, true)
+	GodotReleaseTag.insertion_sort(beta_release_tags, true)
+	GodotReleaseTag.insertion_sort(dev_release_tags, true)
+	GodotReleaseTag.insertion_sort(all_release_tags, true)
+	#print("Stable versions: \n" + ",\n".join(stable_release_tags))
+	#print("RC versions: \n" + ",\n".join(rc_release_tags))
+	#print("Beta versions: \n" + ",\n".join(beta_release_tags))
+	#print("Dev versions: \n" + ",\n".join(dev_release_tags))
+	#print("All versions: \n" + ",\n".join(all_release_tags))
 
 
 func get_api_request_url(page_size: int, page_number: int) -> String:
@@ -100,7 +133,7 @@ func get_next_page_url(headers: PackedStringArray) -> String:
 	var result: RegExMatch = next_page_url_regex.search(" ".join(headers))
 	if result == null: # No match was found -> no link to next page
 		return ""
-	var next_link = result.get_string() # String <linktonextpage>; rel=\"next\"
+	var next_link: String = result.get_string() # String <linktonextpage>; rel=\"next\"
 	# Get the actual url from the link string
 	next_link = next_link.trim_prefix("<")
 	next_link = next_link.trim_suffix(">; rel=\"next\"")
