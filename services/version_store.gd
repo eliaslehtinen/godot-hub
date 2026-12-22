@@ -1,2 +1,85 @@
 class_name VersionStore
 extends RefCounted
+
+const METADATA_SECTION: String = "version"
+const TAG_KEY: String = "tag"
+const BINARY_KEY: String = "binary"
+const TIMESTAMP_KEY: String = "installed_at"
+const METADATA_FILE_NAME: String = "meta.cfg"
+
+
+## Lists installed versions, newest first.
+## A version is installed if its folder contains a valid metadata file meta.cfg.
+## Returns a PackedStringArray containing a list of version tag strings.
+func list() -> PackedStringArray:
+	var installed_versions: PackedStringArray = PackedStringArray()
+	# Open the versions directory
+	var versions_dir: DirAccess = DirAccess.open(Paths.VERSIONS_DIRECTORY)
+	# Get a list of all directories inside it
+	var versions: PackedStringArray = versions_dir.get_directories()
+	# Loop over all directory names and add those that are installed to a list
+	for v: String in versions:
+		if is_installed(v):
+			installed_versions.append(v)
+	# Return the list of installed versions
+	return installed_versions
+
+
+## Finds the metadata for this installed version.
+## [param tag] Release tag of the version.
+## Returns IntalledVersion object with the metadata.
+## Returns null if the version isn't installed.
+func find(tag: String) -> InstalledVersion:
+	# Load metadata file
+	var metadata_path: String = Paths.VERSIONS_DIRECTORY + "/" + tag + "/" + METADATA_FILE_NAME
+	var metadata_file: ConfigFile = ConfigFile.new()
+	var err: Error = metadata_file.load(metadata_path)
+	if err != OK:
+		return null
+	# Read metadata from file
+	var meta_tag: String = metadata_file.get_value(METADATA_SECTION, TAG_KEY, "")
+	var meta_binary: String = metadata_file.get_value(METADATA_SECTION, BINARY_KEY, "")
+	var meta_installed: Variant = metadata_file.get_value(METADATA_SECTION, TIMESTAMP_KEY, null)
+	# Check if all values are valid:
+	if meta_tag.is_empty() or meta_binary.is_empty() or meta_installed == null:
+		return null
+	# Return an InstalledVersion object containing the metadata
+	return InstalledVersion.new(meta_tag, meta_binary, meta_installed)
+
+
+## [param tag] The release tag of the version we want to check.
+## Returns true if the version is installed currently and false if not.
+func is_installed(tag: String) -> bool:
+	return find(tag) != null
+
+
+## Writes the metadata for an installed Godot version.
+## [param folder] Path to the folder where the version is installed.
+## [param tag] Release tag of the installed version.
+## [param binary] Name of the Godot binary file.
+## Returns an error or OK if operation was successful.
+func write_metadata(folder: String, tag: String, binary: String) -> Error:
+	# Create the metadata file
+	var metadata: ConfigFile = ConfigFile.new()
+	# Write metadata to the file
+	var relative_binary_path: String = tag + "/" + binary
+	var current_unixtime: float = Time.get_unix_time_from_system()
+	metadata.set_value(METADATA_SECTION, TAG_KEY, tag) # Set the tag
+	metadata.set_value(METADATA_SECTION, BINARY_KEY, relative_binary_path) # Set the binary path
+	metadata.set_value(METADATA_SECTION, TIMESTAMP_KEY, current_unixtime) # Set unix timestamp
+	# Save the file
+	var metadata_file_path: String = folder + "/" + METADATA_FILE_NAME
+	var err: Error = metadata.save(Paths.globalize(metadata_file_path))
+	return err
+
+
+## Moves the version folder to trash.
+## Effectively removes that version from the system.
+## [param tag] Release tag of the version to be removed.
+## OK if operation was successful and the error if operation failed
+func remove(tag: String) -> Error:
+	# Find and delete the directory for the specified version
+	var version_directory_path: String = Paths.globalize(Paths.VERSIONS_DIRECTORY + "/" + tag)
+	# Move the version directory to trash
+	var err: Error = OS.move_to_trash(version_directory_path)
+	return err

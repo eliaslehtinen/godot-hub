@@ -18,5 +18,5 @@ func get_version_metadata_path(version: String) -> String:
 	return get_version_directory_path(version) + "/" + "meta.cfg"
 
 
-func globalize(path: String) -> String:
+static func globalize(path: String) -> String:
 	return ProjectSettings.globalize_path(path)
