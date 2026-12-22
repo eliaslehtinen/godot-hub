@@ -43,7 +43,8 @@ func list() -> Array[String]:
 ## Returns null if the version isn't installed.
 func find(tag: String) -> InstalledVersion:
 	# Load metadata file
-	var metadata_path: String = Paths.get_version_directory_path(tag) + "/" + METADATA_FILE_NAME
+	var version_directory_path: String = Paths.get_version_directory_path(tag)
+	var metadata_path: String = version_directory_path + "/" + METADATA_FILE_NAME
 	var metadata_file: ConfigFile = ConfigFile.new()
 	var err: Error = metadata_file.load(metadata_path)
 	if err != OK:
@@ -53,10 +54,19 @@ func find(tag: String) -> InstalledVersion:
 	var meta_binary: String = metadata_file.get_value(METADATA_SECTION, BINARY_KEY, "")
 	var meta_installed: Variant = metadata_file.get_value(METADATA_SECTION, TIMESTAMP_KEY, null)
 	# Check if all values are valid:
-	if meta_tag.is_empty() or meta_binary.is_empty() or meta_installed == null:
+	if (meta_tag.is_empty()
+			or meta_binary.is_empty()
+			or meta_installed == null
+			or meta_tag != tag # Metadata tag matches version tag
+			or typeof(meta_installed) != TYPE_FLOAT): # Timestamp is float
 		return null
+	var absolute_binary_path: String = Paths.globalize(version_directory_path + "/" + meta_binary)
 	# Return an InstalledVersion object containing the metadata
-	return InstalledVersion.new(meta_tag, meta_binary, meta_installed)
+	return InstalledVersion.new(
+		meta_tag,
+		absolute_binary_path, # Absolute path to file
+		meta_installed,
+	)
 
 
 ## [param tag] The release tag of the version we want to check.
@@ -74,10 +84,9 @@ func write_metadata(folder: String, tag: String, binary: String) -> Error:
 	# Create the metadata file
 	var metadata: ConfigFile = ConfigFile.new()
 	# Write metadata to the file
-	var relative_binary_path: String = tag + "/" + binary
 	var current_unixtime: float = Time.get_unix_time_from_system()
 	metadata.set_value(METADATA_SECTION, TAG_KEY, tag) # Set the tag
-	metadata.set_value(METADATA_SECTION, BINARY_KEY, relative_binary_path) # Set the binary path
+	metadata.set_value(METADATA_SECTION, BINARY_KEY, binary) # Set the binary path
 	metadata.set_value(METADATA_SECTION, TIMESTAMP_KEY, current_unixtime) # Set unix timestamp
 	# Save the file
 	var metadata_file_path: String = folder + "/" + METADATA_FILE_NAME
