@@ -23,8 +23,10 @@ func list() -> Array[String]:
 	var versions: PackedStringArray = versions_dir.get_directories()
 	# Loop over all directory names and add those that are installed to a list
 	for v: String in versions:
-		if is_installed(v):
-			installed_versions.append(ReleaseTag.parse(v))
+		if (not v.ends_with(".partial")) and is_installed(v):
+			var tag: ReleaseTag = ReleaseTag.parse(v)
+			if tag != null:
+				installed_versions.append(tag)
 	# Sort the list in ascending order
 	installed_versions.sort_custom(
 			func(a: ReleaseTag, b: ReleaseTag) -> bool: return a.is_less_than(b))
