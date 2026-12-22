@@ -31,7 +31,7 @@ func list() -> PackedStringArray:
 ## Returns null if the version isn't installed.
 func find(tag: String) -> InstalledVersion:
 	# Load metadata file
-	var metadata_path: String = Paths.VERSIONS_DIRECTORY + "/" + tag + "/" + METADATA_FILE_NAME
+	var metadata_path: String = Paths.get_version_directory_path(tag) + "/" + METADATA_FILE_NAME
 	var metadata_file: ConfigFile = ConfigFile.new()
 	var err: Error = metadata_file.load(metadata_path)
 	if err != OK:
@@ -79,7 +79,7 @@ func write_metadata(folder: String, tag: String, binary: String) -> Error:
 ## OK if operation was successful and the error if operation failed
 func remove(tag: String) -> Error:
 	# Find and delete the directory for the specified version
-	var version_directory_path: String = Paths.globalize(Paths.VERSIONS_DIRECTORY + "/" + tag)
+	var version_directory_path: String = Paths.globalize(Paths.get_version_directory_path(tag))
 	# Move the version directory to trash
 	var err: Error = OS.move_to_trash(version_directory_path)
 	return err

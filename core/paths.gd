@@ -7,15 +7,15 @@ const CACHE_DIRECTORY: String = "user://cache"
 const CATALOG_CACHE_FILE: String = CACHE_DIRECTORY + "/catalog.json"
 
 
-func get_version_directory_path(version: String) -> String:
+static func get_version_directory_path(version: String) -> String:
 	return VERSIONS_DIRECTORY + "/" + version
 
 
-func get_version_partial_directory_path(version: String) -> String:
+static func get_version_partial_directory_path(version: String) -> String:
 	return get_version_directory_path(version) + ".partial"
 
 
-func get_version_metadata_path(version: String) -> String:
+static func get_version_metadata_path(version: String) -> String:
 	return get_version_directory_path(version) + "/" + "meta.cfg"
 
 
