@@ -1,2 +1,22 @@
 class_name Paths
 extends RefCounted
+## Constants and static helpers for file paths
+
+const VERSIONS_DIRECTORY: String = "user://versions"
+const CATALOG_CACHE_FILE: String = "user://cache/catalog.json"
+
+
+func get_version_directory_path(version: String) -> String:
+	return VERSIONS_DIRECTORY + "/" + version
+
+
+func get_version_partial_directory_path(version: String) -> String:
+	return get_version_directory_path(version) + ".partial"
+
+
+func get_version_metadata_path(version: String) -> String:
+	return get_version_directory_path(version) + "/" + "meta.cfg"
+
+
+func globalize(path: String) -> String:
+	return ProjectSettings.globalize_path(path)
