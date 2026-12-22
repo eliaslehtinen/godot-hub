@@ -17,6 +17,11 @@ config/custom_user_dir_name="godot-hub"
 config/features=PackedStringArray("4.8", "Forward Plus")
 config/icon="res://icon.svg"
 
+[autoload]
+
+Hub="*uid://fw7kw84dyrqt"
+Http="*uid://2kriiprwutmp"
+
 [debug]
 
 gdscript/warnings/untyped_declaration=1

@@ -1,0 +1,2 @@
+class_name Launcher
+extends RefCounted
