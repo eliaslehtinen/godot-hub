@@ -3,7 +3,8 @@ extends RefCounted
 ## Constants and static helpers for file paths
 
 const VERSIONS_DIRECTORY: String = "user://versions"
-const CATALOG_CACHE_FILE: String = "user://cache/catalog.json"
+const CACHE_DIRECTORY: String = "user://cache"
+const CATALOG_CACHE_FILE: String = CACHE_DIRECTORY + "/catalog.json"
 
 
 func get_version_directory_path(version: String) -> String:
