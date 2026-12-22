@@ -75,7 +75,8 @@ func _ready() -> void:
 		var i: int = 1
 		while i < args.size():
 			var version_to_install: String = args[i]
-			Installer.queue_next_install(version_to_install)
+			Installer.install_version(version_to_install)
+			await Installer.install_completed
 			i += 1
 		get_tree().quit()
 

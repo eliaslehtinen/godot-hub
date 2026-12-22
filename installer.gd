@@ -8,8 +8,6 @@ const VERSIONS_DIRECTORY: String = LocalVersions.VERSIONS_DIRECTORY
 const GODOT_RELEASE_URL: String = "https://api.github.com/repos/godotengine/godot-builds/releases/tags/"
 
 var download_progress: float = 0.0 ## The percentage of an ongoing download
-var currently_installing: bool = false
-var install_queue: PackedStringArray ## A list of versions to be installed
 var request_headers: PackedStringArray = PackedStringArray(
 		["Accept: application/vnd.github+json",
 		"X-GitHub-Api-Version: 2026-03-10"])
@@ -32,31 +30,11 @@ func _ready() -> void:
 	http_download_request.request_completed.connect(_on_http_download_request_completed)
 
 
-## If there are no other versions in the install queue, start installing this version.
-## If currently installing another version, add version to install queue.
-func queue_next_install(version: String) -> void:
-	# If currently installing, add the version to the queue and stop.
-	# Queue will be emptied (installed) one at a time.
-	if currently_installing:
-		install_queue.append(version)
-		return
-	# If currently not installing, start installing this version
-	install_version(version)
-
-
 func _on_install_completed(_version_tag: String, _successful: bool) -> void:
 	# Reset version_tag member variable
 	version_tag = ""
 	version_directory_path = ""
 	version_download_file = ""
-	if not install_queue.is_empty():
-		# If there are versions in the queue, start installing the next version
-		var next_version: String = install_queue.get(0)
-		install_queue.remove_at(0) # Remove version from the queue
-		install_version(next_version)
-		return
-	# If there are no versions in the install queue, stop installing
-	currently_installing = false
 
 
 ## Downloads and unzips the specified godot version into it's own directory.
@@ -64,10 +42,8 @@ func _on_install_completed(_version_tag: String, _successful: bool) -> void:
 ## If there are versions in the queue when install is complete,
 ## take the next version from the queue and install it.
 ## [param version] Version to be installed. For example: "4.8-stable", "4.7.2-stable"
-## Returns true if install was successful and false if there was an error
-## or the version could not be found.
+## [signal install_completed] is emitted when the install in complete or if the install fails.
 func install_version(version: String) -> void:
-	currently_installing = true
 	version_tag = version
 	# Create folder for this version
 	version_directory_path = VERSIONS_DIRECTORY + "/" + version_tag
@@ -76,8 +52,8 @@ func install_version(version: String) -> void:
 		if err != OK:
 			printerr("Error: Could not create new directory [" + version_directory_path + "].")
 			print_debug(err)
-			currently_installing = false
 			install_completed.emit(version_tag, false)
+			return
 	download_version()
 
 
@@ -95,6 +71,7 @@ func download_version() -> void:
 	if err != OK:
 		printerr("Error: Failed to fetch release " + version_tag + " data from Godot GitHub repo.")
 		print_debug(err)
+		install_completed.emit(version_tag, false)
 
 
 func _on_http_api_request_completed(
@@ -109,6 +86,7 @@ func _on_http_api_request_completed(
 				+ str(result)
 				+ " Response code: "
 				+ str(response_code))
+		install_completed.emit(version_tag, false)
 		return
 	print("Status code: " + str(response_code))
 	# Convert the response body into JSON and save the required data (release tags) to an array
@@ -132,6 +110,7 @@ func _on_http_api_request_completed(
 			break
 	if download_url.length() == 0:
 		printerr("Linux x86 64 binary could not be found for this version")
+		install_completed.emit(version_tag, false)
 		return
 	download_zip(download_url, version_download_file)
 
@@ -152,6 +131,7 @@ func download_zip(url: String, file: String) -> void:
 				+ version_tag
 				+ " binary from Godot GitHub repo.")
 		print_debug(err)
+		install_completed.emit(version_tag, false)
 
 
 func _on_http_download_request_completed(
@@ -166,6 +146,7 @@ func _on_http_download_request_completed(
 				+ str(result)
 				+ " Response code: "
 				+ str(response_code))
+		install_completed.emit(version_tag, false)
 		return
 	print("Status code: " + str(response_code))
 	# EXTRA: Check the checksum
