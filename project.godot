@@ -19,8 +19,8 @@ config/icon="res://icon.svg"
 
 [autoload]
 
-Hub="*uid://fw7kw84dyrqt"
 Http="*uid://2kriiprwutmp"
+Hub="*uid://fw7kw84dyrqt"
 
 [debug]
 
