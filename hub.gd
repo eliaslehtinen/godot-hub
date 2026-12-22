@@ -24,11 +24,13 @@ func _ready() -> void:
 
 ## Checks if the directory exists and if not, creates it.
 ## [param directory] Absolute path to the directory to check
-## Returns OK if operation was successful and Error if there was a problem.
-func create_if_missing(directory: String) -> Error:
+## Returns "" if operation was successful and Error message if there was a problem.
+func create_if_missing(directory: String) -> String:
 	# Check if the directory is missing
 	if not DirAccess.dir_exists_absolute(directory):
 		# If the directory is missing, create it
 		var err: Error = DirAccess.make_dir_absolute(directory)
-		return err
-	return OK
+		if err != OK:
+			# If error, return error message
+			return error_string(err)
+	return ""

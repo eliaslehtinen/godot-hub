@@ -26,7 +26,7 @@ var status_number: int = 0 ## Number of release of this status ("1" in 4.7.2-dev
 ## Returns a ReleaseTag object created from the given string.
 ## Returns null if the parsing fails.
 ## [param text] String to parse into a ReleaseTag
-static func parse(text: String) -> Variant:
+static func parse(text: String) -> ReleaseTag:
 	var tag: ReleaseTag = ReleaseTag.new()
 	var result: RegExMatch = release_tag_regex.search(text)
 	if result == null:

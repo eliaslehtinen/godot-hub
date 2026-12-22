@@ -79,8 +79,8 @@ func is_installed(tag: String) -> bool:
 ## [param folder] Path to the folder where the version is installed.
 ## [param tag] Release tag of the installed version.
 ## [param binary] Name of the Godot binary file.
-## Returns an error or OK if operation was successful.
-func write_metadata(folder: String, tag: String, binary: String) -> Error:
+## Returns an error message id there was a problem or "" if operation was successful.
+func write_metadata(folder: String, tag: String, binary: String) -> String:
 	# Create the metadata file
 	var metadata: ConfigFile = ConfigFile.new()
 	# Write metadata to the file
@@ -91,16 +91,20 @@ func write_metadata(folder: String, tag: String, binary: String) -> Error:
 	# Save the file
 	var metadata_file_path: String = folder + "/" + METADATA_FILE_NAME
 	var err: Error = metadata.save(Paths.globalize(metadata_file_path))
-	return err
+	if err != OK:
+		return error_string(err)
+	return ""
 
 
 ## Moves the version folder to trash.
 ## Effectively removes that version from the system.
 ## [param tag] Release tag of the version to be removed.
-## OK if operation was successful and the error if operation failed
-func remove(tag: String) -> Error:
+## "" if operation was successful and the error message if operation failed
+func remove(tag: String) -> String:
 	# Find and delete the directory for the specified version
 	var version_directory_path: String = Paths.globalize(Paths.get_version_directory_path(tag))
 	# Move the version directory to trash
 	var err: Error = OS.move_to_trash(version_directory_path)
-	return err
+	if err != OK:
+		return error_string(err)
+	return ""
