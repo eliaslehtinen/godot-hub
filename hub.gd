@@ -26,7 +26,6 @@ func _ready() -> void:
 		return
 	# Creates the services the app needs
 	catalog = Catalog.new()
-	cli = Cli.new()
 	version_store = VersionStore.new()
 	installer = Installer.new()
 	launcher = Launcher.new()

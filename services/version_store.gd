@@ -12,8 +12,8 @@ const METADATA_FILE_NAME: String = "meta.cfg"
 ## A version is installed if its folder contains a valid metadata file meta.cfg.
 ## Returns a PackedStringArray containing a list of version tag strings.
 func list() -> Array[String]:
-	var installed_versions: Array[ReleaseTag] = Array()
-	var installed_versions_str: Array[String] = Array()
+	var installed_versions: Array = []
+	var installed_versions_str: Array = []
 	# Open the versions directory
 	var versions_dir: DirAccess = DirAccess.open(Paths.VERSIONS_DIRECTORY)
 	if versions_dir == null:
@@ -33,9 +33,9 @@ func list() -> Array[String]:
 	# Reverse the list to get the newest version first
 	installed_versions.reverse()
 	# Convert the ReleaseTag objects to just strings and return the array
-	installed_versions_str = installed_versions.map(
+	installed_versions_str.assign(installed_versions.map(
 			func(tag: ReleaseTag) -> String: return tag.to_string()
-	)
+	))
 	return installed_versions_str
 
 
@@ -60,14 +60,14 @@ func find(tag: String) -> InstalledVersion:
 			or meta_binary.is_empty()
 			or meta_installed == null
 			or meta_tag != tag # Metadata tag matches version tag
-			or typeof(meta_installed) != TYPE_FLOAT): # Timestamp is float
+			or (typeof(meta_installed) != TYPE_FLOAT and typeof(meta_installed) != TYPE_INT)): # Timestamp is numeric
 		return null
 	var absolute_binary_path: String = Paths.globalize(version_directory_path + "/" + meta_binary)
 	# Return an InstalledVersion object containing the metadata
 	return InstalledVersion.new(
 		meta_tag,
 		absolute_binary_path, # Absolute path to file
-		meta_installed,
+		float(meta_installed),
 	)
 
 

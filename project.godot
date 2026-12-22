@@ -34,7 +34,7 @@ window/stretch/aspect="expand"
 
 [editor]
 
-run/main_run_args="-- list-remote"
+run/main_run_args="--headless -- list"
 
 [editor_plugins]
 
