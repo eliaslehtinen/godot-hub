@@ -11,18 +11,30 @@ const METADATA_FILE_NAME: String = "meta.cfg"
 ## Lists installed versions, newest first.
 ## A version is installed if its folder contains a valid metadata file meta.cfg.
 ## Returns a PackedStringArray containing a list of version tag strings.
-func list() -> PackedStringArray:
-	var installed_versions: PackedStringArray = PackedStringArray()
+func list() -> Array[String]:
+	var installed_versions: Array[ReleaseTag] = Array()
+	var installed_versions_str: Array[String] = Array()
 	# Open the versions directory
 	var versions_dir: DirAccess = DirAccess.open(Paths.VERSIONS_DIRECTORY)
+	if versions_dir == null:
+		# If versions directory couldn't be opened, return an empty array
+		return installed_versions_str
 	# Get a list of all directories inside it
 	var versions: PackedStringArray = versions_dir.get_directories()
 	# Loop over all directory names and add those that are installed to a list
 	for v: String in versions:
 		if is_installed(v):
-			installed_versions.append(v)
-	# Return the list of installed versions
-	return installed_versions
+			installed_versions.append(ReleaseTag.parse(v))
+	# Sort the list in ascending order
+	installed_versions.sort_custom(
+			func(a: ReleaseTag, b: ReleaseTag) -> bool: return a.is_less_than(b))
+	# Reverse the list to get the newest version first
+	installed_versions.reverse()
+	# Convert the ReleaseTag objects to just strings and return the array
+	installed_versions_str = installed_versions.map(
+			func(tag: ReleaseTag) -> String: return tag.to_string()
+	)
+	return installed_versions_str
 
 
 ## Finds the metadata for this installed version.
