@@ -12,8 +12,18 @@ func _ready() -> void:
 	# Create the versions directory and the cache directory if they are missing
 	var versions_directory_absolute_path: String = Paths.globalize(Paths.VERSIONS_DIRECTORY)
 	var cache_directory_absolute_path: String = Paths.globalize(Paths.CACHE_DIRECTORY)
-	create_if_missing(versions_directory_absolute_path)
-	create_if_missing(cache_directory_absolute_path)
+	var err_message: String = create_if_missing(versions_directory_absolute_path)
+	if not err_message.is_empty():
+		printerr("Error: Could not create versions directory: " + versions_directory_absolute_path)
+		printerr(err_message)
+		get_tree().quit(1)
+		return
+	err_message = create_if_missing(cache_directory_absolute_path)
+	if not err_message.is_empty():
+		printerr("Error: Could not create cache directory: " + cache_directory_absolute_path)
+		printerr(err_message)
+		get_tree().quit(1)
+		return
 	# Creates the services the app needs
 	catalog = Catalog.new()
 	cli = Cli.new()
