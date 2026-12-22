@@ -33,6 +33,7 @@ hub.gd                      Autoload "Hub": creates and holds the services
 core/paths.gd               class_name Paths
 core/release_tag.gd         class_name ReleaseTag
 core/assets.gd              class_name Assets
+core/installed_version.gd   class_name InstalledVersion
 services/http.gd            Autoload "Http"
 services/catalog.gd         class_name Catalog
 services/version_store.gd   class_name VersionStore
@@ -83,6 +84,12 @@ Selects the Linux x86_64 zip from a release's asset names. The only place with f
 - Godot 4: `^Godot_v.+_linux\.x86_64\.zip$`
 - Godot 3: `^Godot_v.+_x11\.64\.zip$`
 
+### InstalledVersion
+Representation of an installed versions metadata.
+- `tag: String` - The release tag string
+- `binary: String` - Absolute path to the Godot executable
+- `installed_at: float` - Unix timestamp
+
 ### Http
 Extends `Node`, because `HTTPRequest` must be in the scene tree.
 
@@ -101,7 +108,7 @@ Extends `Node`, because `HTTPRequest` must be in the scene tree.
 
 ### VersionStore
 - `list()`: installed versions, newest first. A version is installed if its folder has a valid `meta.cfg`. Ignore `.partial` folders.
-- `find(tag)`, `is_installed(tag)`, `register(...)`.
+- `find(tag)`: returns an InstalledVersion object or null if metadata isn't valid, `is_installed(tag)`, `write_metadata(folder, tag, binary)`.
 - `remove(tag)`: moves the version folder to the trash. It must also work on a version folder that has no `meta.cfg`.
 
 ### Installer
