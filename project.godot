@@ -17,15 +17,6 @@ config/custom_user_dir_name="godot-hub"
 config/features=PackedStringArray("4.8", "Forward Plus")
 config/icon="res://icon.svg"
 
-[autoload]
-
-Launcher="*uid://rdiytc5w0ce2"
-GodotReleaseTag="*uid://dv36u32dwq7bh"
-Installer="*uid://b8kmetrac7wjg"
-Catalog="*uid://1m3nle7oov8h"
-LocalVersions="*uid://bmft3gw1ypaqh"
-CLI="*uid://bt6gxlgngiuhs"
-
 [debug]
 
 gdscript/warnings/untyped_declaration=1
