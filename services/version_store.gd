@@ -12,8 +12,8 @@ const METADATA_FILE_NAME: String = "meta.cfg"
 ## A version is installed if its folder contains a valid metadata file meta.cfg.
 ## Returns a PackedStringArray containing a list of version tag strings.
 func list() -> Array[String]:
-	var installed_versions: Array = []
-	var installed_versions_str: Array = []
+	var installed_versions: Array[ReleaseTag]
+	var installed_versions_str: Array[String]
 	# Open the versions directory
 	var versions_dir: DirAccess = DirAccess.open(Paths.VERSIONS_DIRECTORY)
 	if versions_dir == null:
@@ -45,6 +45,9 @@ func list() -> Array[String]:
 ## Returns null if the version isn't installed.
 func find(tag: String) -> InstalledVersion:
 	# Load metadata file
+	if ReleaseTag.parse(tag) == null:
+		# Tag is not a valid Godot release tag
+		return null
 	var version_directory_path: String = Paths.get_version_directory_path(tag)
 	var metadata_path: String = version_directory_path + "/" + METADATA_FILE_NAME
 	var metadata_file: ConfigFile = ConfigFile.new()
@@ -58,6 +61,7 @@ func find(tag: String) -> InstalledVersion:
 	# Check if all values are valid:
 	if (meta_tag.is_empty()
 			or meta_binary.is_empty()
+			or not is_relative_path(meta_binary)
 			or meta_installed == null
 			or meta_tag != tag # Metadata tag matches version tag
 			or (typeof(meta_installed) != TYPE_FLOAT and typeof(meta_installed) != TYPE_INT)): # Timestamp is numeric
@@ -110,3 +114,21 @@ func remove(tag: String) -> String:
 	if err != OK:
 		return error_string(err)
 	return ""
+
+
+## Checks if [param path] is a relative path that does not traverse upwards with ".."
+## Returns true if path does not escape it's folder with "../,
+## is not a godot URI like user:// or res://
+## and is not an absolute path.
+## Else returns false.
+func is_relative_path(path: String) -> bool:
+	if path.is_empty():
+		return false
+	if path.is_absolute_path() or path.contains("://"):
+		return false
+	var normalized_path: String = path.simplify_path()
+	if (normalized_path == "."
+			or normalized_path == ".."
+			or normalized_path.begins_with("../")):
+		return false
+	return true
