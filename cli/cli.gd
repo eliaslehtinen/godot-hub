@@ -17,7 +17,7 @@ var version_store: VersionStore
 
 ## Creates a new CLI object
 ## [param p_version_store] Version Store service
-## TODO: Add the rest of params
+# TODO: Add the rest of params
 func _init(p_version_store: VersionStore) -> void:
 	self.version_store = p_version_store
 
