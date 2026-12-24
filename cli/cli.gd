@@ -54,6 +54,7 @@ func run(args: PackedStringArray) -> int:
 func _list_handler(args: PackedStringArray) -> int:
 	if not args.is_empty():
 		printerr("Unrecognized option: " + args[0])
+		printerr("Usage: " + commands["list"]["usage"])
 		return 2
 	var installed_versions: PackedStringArray = version_store.list()
 	for version: String in installed_versions:
@@ -61,10 +62,13 @@ func _list_handler(args: PackedStringArray) -> int:
 	return 0
 
 
+## Handles the "run" command.
+## [param args] All command line arguments after "run"
+## Returns an exit code (0=success, 1=failed to execute, 2=incorrect command/options
 func _run_handler(args: PackedStringArray) -> int:
 	if args.is_empty():
 		printerr("Run requires a version to start")
-		print("Usage: " + commands["run"]["usage"])
+		printerr("Usage: " + commands["run"]["usage"])
 		return 2
 	# Get the version tag from arguments
 	var version_tag: String = args[0]
@@ -72,12 +76,12 @@ func _run_handler(args: PackedStringArray) -> int:
 	var installed_version: InstalledVersion = version_store.find(version_tag)
 	if installed_version == null:
 		printerr("Godot version " + version_tag + " not found.\nRun 'godothub list' to see a list of installed versions.")
-		return 2
+		return 1
 	var arg_count: int = args.size()
 	## If there are arguments after the version tag, the first on has to be "--"
 	if arg_count > 1 and args[1] != "--":
 		printerr("Unrecongized argument: " + args[1])
-		print("Usage: " + commands["run"]["usage"])
+		printerr("Usage: " + commands["run"]["usage"])
 		return 2
 	# Launch the specified version:
 	var error_msg: String = launcher.launch(installed_version, args.slice(2))
@@ -87,3 +91,13 @@ func _run_handler(args: PackedStringArray) -> int:
 		return 1
 	# If everything is fine, return code 0
 	return 0
+
+
+## Returns the usage text for the given command 
+## or "" if command or usage text not found.
+## [param command] Command as string. For example: "list", "run"
+func get_usage_text(command: String) -> String:
+	var command_dict: Dictionary = commands[command]
+	if command_dict == null:
+		return ""
+	return command_dict["usage"] if command_dict["usage"] != null else ""
