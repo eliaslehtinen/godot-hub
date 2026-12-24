@@ -7,19 +7,25 @@ var commands: Dictionary[String, Dictionary] = {
 		"usage": "list",
 		"description": "List installed Godot versions",
 	},
+	"run": {
+		"handler": Callable(self, "_run_handler"),
+		"usage": "run <version> [-- <godot args>]",
+		"description": "Runs the specified Godot version (with the arguments).",
+	},
 }
+var version_store: VersionStore
+var launcher: Launcher
 #var catalog: Catalog
 #var http: Http
 #var installer: Installer
-#var launcher: Launcher
-var version_store: VersionStore
 
 
 ## Creates a new CLI object
 ## [param p_version_store] Version Store service
-# TODO: Add the rest of params
-func _init(p_version_store: VersionStore) -> void:
+## [param p_launcher] Launcher service
+func _init(p_version_store: VersionStore, p_launcher: Launcher) -> void:
 	self.version_store = p_version_store
+	self.launcher = p_launcher
 
 
 ## Async function which loops through user arguments and executes actions.
@@ -45,11 +51,39 @@ func run(args: PackedStringArray) -> int:
 ## Handles the "list" command.
 ## [param options] All command line arguments after "list"
 ## Returns an exit code (0=success, 1=failed to execute, 2=incorrect command/options
-func _list_handler(options: PackedStringArray) -> int:
-	if not options.is_empty():
-		printerr("Unrecognized option: " + options[0])
+func _list_handler(args: PackedStringArray) -> int:
+	if not args.is_empty():
+		printerr("Unrecognized option: " + args[0])
 		return 2
 	var installed_versions: PackedStringArray = version_store.list()
 	for version: String in installed_versions:
 		print(version)
+	return 0
+
+
+func _run_handler(args: PackedStringArray) -> int:
+	if args.is_empty():
+		printerr("Run requires a version to start")
+		print("Usage: " + commands["run"]["usage"])
+		return 2
+	# Get the version tag from arguments
+	var version_tag: String = args[0]
+	# Find metadata for that version and print an error if it doesn't exist
+	var installed_version: InstalledVersion = version_store.find(version_tag)
+	if installed_version == null:
+		printerr("Godot version " + version_tag + " not found.\nRun 'godothub list' to see a list of installed versions.")
+		return 2
+	var arg_count: int = args.size()
+	## If there are arguments after the version tag, the first on has to be "--"
+	if arg_count > 1 and args[1] != "--":
+		printerr("Unrecongized argument: " + args[1])
+		print("Usage: " + commands["run"]["usage"])
+		return 2
+	# Launch the specified version:
+	var error_msg: String = launcher.launch(installed_version, args.slice(2))
+	if error_msg != "":
+		# If error happens, print error message and return code 1
+		printerr("Launch error: " + error_msg)
+		return 1
+	# If everything is fine, return code 0
 	return 0
