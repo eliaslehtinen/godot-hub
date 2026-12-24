@@ -1,11 +1,7 @@
 extends Node
 
 
-# Called when the node enters the scene tree for the first time.
-func _ready() -> void:
-	pass # Replace with function body.
-
-
-# Called every frame. 'delta' is the elapsed time since the previous frame.
-func _process(delta: float) -> void:
-	pass
+func fetch(url: String, headers: PackedStringArray) -> HTTPResponse:
+	var http: HTTPRequest = HTTPRequest.new()
+	http.request(url, headers, HTTPClient.METHOD_GET)
+	await http.request_completed
