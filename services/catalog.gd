@@ -182,13 +182,14 @@ func list(
 ## [param tag] Godot version tag like "4.8-stable".
 ## Returns null if a Release was not found with [param tag].
 func find(tag: String) -> Release:
-	pass
+	var release: Release = cache.get(tag, null)
+	return release
 
 
 ## Finds the Link header and returns the link address to the next page.
 ## Returns empty string "" if next link can't be found.
 func get_next_page_url(headers: PackedStringArray) -> String:
-	var result: RegExMatch = next_page_url_regex.search(" ".join(headers))
+	var result: RegExMatch = Assets.next_page_url_regex.search(" ".join(headers))
 	if result == null: # No match was found -> no link to next page
 		return ""
 	var next_link: String = result.get_string() # String <linktonextpage>; rel=\"next\"
