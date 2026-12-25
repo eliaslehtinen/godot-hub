@@ -50,7 +50,10 @@ func load_cache() -> String:
 ## if you want to check if cache/catalog.json file is stale.
 ## Returns true if cache is stale (old), false if cache is fresh.
 func is_stale() -> bool:
-	pass
+	# Check how much time has elapsed since last refresh
+	var current_time: float = Time.get_unix_time_from_system()
+	var time_since_refresh: float = current_time - self.updated_at
+	return time_since_refresh > STALE_IN_SECONDS
 
 
 ## Fetches a list of Godot releases from GitHub page by page. If fetch is successful
