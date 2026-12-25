@@ -7,3 +7,28 @@ var tag: String ## Godot release tag string (4.8-stable, 4.7.2-dev1 etc.)
 var asset_name: String ## Name of the downloadable asset (zip file containing the Godot version)
 var download_url: String ## URL where the asset can be downloaded from.
 var size: int ## Size of the download in bytes
+
+
+## Parses a GitHub release asset dictionary into a Release object.
+## [param tag_name] Tag name of the release (for example "4.8-stable")
+## [param asset] Asset as it is returned from the GitHub API.
+## Returns a Release object or null if parsing fails.
+static func parse(tag_name: String, asset: Dictionary) -> Release:
+	if tag_name.is_empty():
+		return null
+	# Get asset_name, download_url and size from the asset and check that they exist
+	var asset_file_name: String = asset["name"]
+	if asset_file_name == null:
+		return null
+	var asset_download_url: String = asset["browser_download_url"]
+	if asset_download_url == null:
+		return null
+	var asset_size: int = asset["size"]
+	if asset_size == null:
+		return null
+	var release: Release = Release.new()
+	release.tag = tag_name
+	release.asset_name = asset_file_name
+	release.download_url = asset_download_url
+	release.size = asset_size
+	return release
