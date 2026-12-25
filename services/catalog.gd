@@ -5,9 +5,21 @@ extends RefCounted
 const STALE_IN_SECONDS: float = 6 * 60 * 60 # 6 hours
 ## How many releases are fetched from GitHub in one page (max=100)
 const PAGE_SIZE: int = 100
+## Timeout for API fetch requests (in seconds)
+const TIMEOUT: int = 30
 
+var http: Http
 var cache: Dictionary[String, Release] ## Cached Dictionary of Godot releases
 var updated_at: float = 0.0 ## Unix timestamp of when the cache in memory was updated.
+var api_request_headers: PackedStringArray = PackedStringArray(
+		["Accept: application/vnd.github+json",
+		"X-GitHub-Api-Version: 2026-03-10"])
+
+
+## Creates a new Catalog service object.
+## [param p_http] Http service for sending HTTP requests.
+func _init(p_http: Http) -> void:
+	self.http = p_http
 
 
 ## Loads the remote version list from cache/catalog.json into memory (Catalog.cache).
@@ -61,7 +73,65 @@ func is_stale() -> bool:
 ## If an error happens, keeps the old cached list.
 ## Returns "" or and error message if something goes wrong.
 func refresh() -> String:
-	pass
+	# Fetch first page
+	var new_cache: Dictionary[String, Release]
+	var err: Error
+	var next_page_link: String = ""
+	var fetch_url: String = ("https://api.github.com/repos/godotengine/godot-builds/releases"
+			 + "?per_page={per_page}&page=1".format({ "per_page": PAGE_SIZE}))
+	var response: HTTPResponse
+	# Fetch all pages of releases and parse Release objects from them
+	while true:
+		response = await http.fetch(fetch_url, api_request_headers, TIMEOUT)
+		if response.error != OK:
+			return "Failed to refresh list from GitHub: " + error_string(response.error)
+		var json: JSON = JSON.new() # JSON object for parsing the json data from the response
+		err = json.parse(response.body.get_string_from_utf8()) # Parse response body
+		if err != OK:
+			return "Could not parse json from response body: " + error_string(err)
+		if typeof(json.data) != TYPE_ARRAY:
+			return ("Response body is malformed. Expected: array, got: " 
+					+ type_string(typeof(json.data)))
+		var release_tag: String
+		for release_json: Dictionary in json.data:
+			release_tag = release_json["tag_name"]
+			var asset: Dictionary = get_godot4_linux_x86_64_asset(release_json)
+			if asset == null:
+				continue # Skip this release if an asset couldn't be found.
+			var release: Release = Release.parse(release_tag, asset)
+			if release == null:
+				continue # Skip this release if there was a problem with parsing.
+			new_cache.set(release.tag, release) # Add this release to new in memory cache.
+		next_page_link = get_next_page_url(response.headers)
+		if next_page_link.is_empty():
+			break # End loop if there is no next page to fetch
+	# After fetching all releases, write a new catalog file
+	var current_timestamp: float = Time.get_unix_time_from_system()
+	var new_catalog_file_content: Dictionary
+	new_catalog_file_content.set("updated_at", current_timestamp)
+	new_catalog_file_content.set("releases", new_cache.values())
+	var new_catalog_file_path: String = Paths.globalize(Paths.CATALOG_CACHE_FILE + ".tmp")
+	var new_catalog_file: FileAccess = FileAccess.open(new_catalog_file_path, FileAccess.WRITE)
+	if new_catalog_file == null:
+		return "Could not open a new catalog file: " + new_catalog_file_path
+	var new_catalog_as_json_string: String = JSON.stringify(new_catalog_file_content)
+	var success: bool = new_catalog_file.store_string(new_catalog_as_json_string)
+	if not success:
+		return "Could not write to a new catalog file: " + new_catalog_file_path
+	new_catalog_file.flush()
+	new_catalog_file.close()
+	# After file has been written successfully, move old file to trash and rename new file.
+	err = OS.move_to_trash(Paths.globalize(Paths.CATALOG_CACHE_FILE))
+	if err != OK:
+		return "Could not move the old catalog file to trash. " + error_string(err)
+	err = DirAccess.rename_absolute(new_catalog_file_path, Paths.globalize(Paths.CATALOG_CACHE_FILE))
+	if err != OK:
+		return ("Could not rename file " + new_catalog_file_path 
+				+ " to " + Paths.globalize(Paths.CATALOG_CACHE_FILE))
+	# Finally replace the old in memory cache and timestamp with the new ones
+	self.cache = new_cache
+	self.updated_at = current_timestamp
+	return ""
 
 
 ## Returns a list of Godot releases.
@@ -84,3 +154,32 @@ func list(
 ## Returns null if a Release was not found with [param tag].
 func find(tag: String) -> Release:
 	pass
+
+
+## Finds the Link header and returns the link address to the next page.
+## Returns empty string "" if next link can't be found.
+func get_next_page_url(headers: PackedStringArray) -> String:
+	var result: RegExMatch = next_page_url_regex.search(" ".join(headers))
+	if result == null: # No match was found -> no link to next page
+		return ""
+	var next_link: String = result.get_string() # String <linktonextpage>; rel=\"next\"
+	# Get the actual url from the link string
+	next_link = next_link.trim_prefix("<")
+	next_link = next_link.trim_suffix(">; rel=\"next\"")
+	return next_link
+
+
+## Finds the correct asset from release for Linux x86 64bit.
+## [param release] The release data as a dictionary.
+## Returns the correct asset as a dictionary or empty dictionary if asset couldn't be found.
+func get_godot4_linux_x86_64_asset(release: Dictionary) -> Dictionary:
+	var correct_asset: Dictionary
+	for asset: Dictionary in release["assets"]:
+		var file_regex: RegEx = Assets.godot4_linux_x86_64_zip_regex
+		var regex_match: Variant = file_regex.search(asset.name)
+		if regex_match == null:
+			continue
+		else: # If regex match isn't null, this is the correct asset
+			correct_asset = asset
+			break
+	return correct_asset

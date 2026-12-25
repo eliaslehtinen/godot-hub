@@ -1,5 +1,6 @@
 extends Node
 
+var http: Http
 var catalog: Catalog
 var cli: Cli
 var version_store: VersionStore
@@ -25,7 +26,8 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 	# Creates the services the app needs
-	catalog = Catalog.new()
+	http = Http.new()
+	catalog = Catalog.new(http)
 	version_store = VersionStore.new()
 	installer = Installer.new()
 	launcher = Launcher.new()
