@@ -34,11 +34,11 @@ window/stretch/aspect="expand"
 
 [editor]
 
-run/main_run_args="--headless -- list"
+run/main_run_args="--headless -- list --remote"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/gdstyle/plugin.cfg")
+enabled=PackedStringArray()
 
 [gui]
 

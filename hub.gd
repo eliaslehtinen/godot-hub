@@ -26,7 +26,7 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 	# Creates the services the app needs
-	http = Http.new()
+	http = Http
 	catalog = Catalog.new(http)
 	version_store = VersionStore.new()
 	installer = Installer.new()

@@ -4,7 +4,13 @@ extends RefCounted
 var commands: Dictionary[String, Dictionary] = {
 	"list": {
 		"handler": Callable(self, "_list_handler"),
-		"usage": "list",
+		"usage": ("list [--remote [--rc] [--beta] [--alpha] [--dev] [--no-stable]]\n"
+				+ "--remote       List remote versions (all Godot releases) instead of just installed ones.\n"
+				+ "--rc           Include release candidate builds in the remote versions list.\n"
+				+ "--beta         Include beta build in the remote versions list.\n"
+				+ "--alpha        Include alpha builds in the remote versions list.\n"
+				+ "--dev          Include dev builds in the remote versions list.\n"
+				+ "--no-stable    Exclude stable releases from the remote versions list."),
 		"description": "List installed Godot versions",
 	},
 	"run": {
@@ -15,7 +21,7 @@ var commands: Dictionary[String, Dictionary] = {
 }
 var version_store: VersionStore
 var launcher: Launcher
-#var catalog: Catalog
+var catalog: Catalog
 #var http: Http
 #var installer: Installer
 
@@ -23,9 +29,10 @@ var launcher: Launcher
 ## Creates a new CLI object
 ## [param p_version_store] Version Store service
 ## [param p_launcher] Launcher service
-func _init(p_version_store: VersionStore, p_launcher: Launcher) -> void:
+func _init(p_version_store: VersionStore, p_launcher: Launcher, p_catalog: Catalog) -> void:
 	self.version_store = p_version_store
 	self.launcher = p_launcher
+	self.catalog = p_catalog
 
 
 ## Async function which loops through user arguments and executes actions.
@@ -45,21 +52,69 @@ func run(args: PackedStringArray) -> int:
 		# Missing handler for command
 		return 1
 	# Call handler with all arguments that came after command
-	return handler.call(args.slice(1)) # Handlers return exit codes
+	return await handler.call(args.slice(1)) # Handlers return exit codes
 
 
 ## Handles the "list" command.
 ## [param options] All command line arguments after "list"
 ## Returns an exit code (0=success, 1=failed to execute, 2=incorrect command/options
 func _list_handler(args: PackedStringArray) -> int:
-	if not args.is_empty():
-		printerr("Unrecognized option: " + args[0])
-		printerr("Usage: " + commands["list"]["usage"])
+	if args.is_empty():
+		# List installed versions because --remote not specified
+		var installed_versions: Array[String] = version_store.list()
+		for version: String in installed_versions:
+			print(version)
+		return 0
+	if args[0] == "--remote":
+		var rc: bool = false
+		var beta: bool = false
+		var alpha: bool = false
+		var dev: bool = false
+		var stable: bool = true
+		# Check rest of arguments
+		for option: String in args.slice(1):
+			match option:
+				"--rc":
+					rc = true
+				"--beta":
+					beta = true
+				"--alpha":
+					alpha = true
+				"--dev":
+					dev = true
+				"--no-stable":
+					stable = false
+				_:
+					printerr("Unrecognized argument: " + option)
+					printerr(get_usage_text("list"))
+					return 2
+		# Print a list of remote versions:
+		if catalog.is_stale():
+			# Catalog can be stale because it hasn't been loaded from cache/catalog.json
+			catalog.load_cache()
+		# If catalog is still stale, it needs refreshing
+		if catalog.is_stale():
+			print("Fetching a fresh version list from GitHub. This may take some time...")
+			var error_msg: String = await catalog.refresh()
+			if not error_msg.is_empty():
+				# If an error happened, print the error and use the stale list.
+				printerr("An error happened while fetching a new version list: " + error_msg)
+				if catalog.is_empty():
+					printerr("Could not use a stale version list because no list was found on disk.")
+				else:
+					printerr("Using a stale version list from cache. (Last updated " + 
+							Time.get_datetime_string_from_unix_time(catalog.get_updated_at()) + ")")
+				return 1
+			# If no error happened, the catalog is now refreshed
+		# Print the version list
+		var version_list: Array[String] = catalog.list(rc, beta, alpha, dev, stable)
+		for version: String in version_list:
+			print(version)
+		return 0
+	else:
+		printerr("Unrecognized argument: " + args[0])
+		printerr(get_usage_text("list"))
 		return 2
-	var installed_versions: PackedStringArray = version_store.list()
-	for version: String in installed_versions:
-		print(version)
-	return 0
 
 
 ## Handles the "run" command.
@@ -68,7 +123,7 @@ func _list_handler(args: PackedStringArray) -> int:
 func _run_handler(args: PackedStringArray) -> int:
 	if args.is_empty():
 		printerr("Run requires a version to start")
-		printerr("Usage: " + commands["run"]["usage"])
+		printerr(get_usage_text("run"))
 		return 2
 	# Get the version tag from arguments
 	var version_tag: String = args[0]
@@ -81,7 +136,7 @@ func _run_handler(args: PackedStringArray) -> int:
 	## If there are arguments after the version tag, the first on has to be "--"
 	if arg_count > 1 and args[1] != "--":
 		printerr("Unrecongized argument: " + args[1])
-		printerr("Usage: " + commands["run"]["usage"])
+		printerr(get_usage_text("run"))
 		return 2
 	# Launch the specified version:
 	var error_msg: String = launcher.launch(installed_version, args.slice(2))
@@ -100,4 +155,8 @@ func get_usage_text(command: String) -> String:
 	var command_dict: Dictionary = commands[command]
 	if command_dict == null:
 		return ""
-	return command_dict["usage"] if command_dict["usage"] != null else ""
+	var usage_text: String = command_dict["usage"]
+	if usage_text == null:
+		return ""
+	return "Usage: " + usage_text
+	

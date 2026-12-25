@@ -4,7 +4,7 @@ extends Node
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
 	# Create cli
-	var cli: Cli = Cli.new(Hub.version_store, Hub.launcher)
+	var cli: Cli = Cli.new(Hub.version_store, Hub.launcher, Hub.catalog)
 	# If there are user arguments
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	if not args.is_empty():

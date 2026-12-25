@@ -76,15 +76,19 @@ func refresh() -> String:
 	# Fetch first page
 	var new_cache: Dictionary[String, Release]
 	var err: Error
-	var next_page_link: String = ""
-	var fetch_url: String = ("https://api.github.com/repos/godotengine/godot-builds/releases"
+	# Here next page link is the url for the first page
+	var next_page_url: String = ("https://api.github.com/repos/godotengine/godot-builds/releases"
 			 + "?per_page={per_page}&page=1".format({ "per_page": PAGE_SIZE}))
 	var response: HTTPResponse
 	# Fetch all pages of releases and parse Release objects from them
 	while true:
-		response = await http.fetch(fetch_url, api_request_headers, TIMEOUT)
+		response = await http.fetch(next_page_url, api_request_headers, TIMEOUT)
 		if response.error != OK:
 			return "Failed to refresh list from GitHub: " + error_string(response.error)
+		if (response.result != HTTPRequest.RESULT_SUCCESS 
+				or response.response_code != HTTPClient.RESPONSE_OK):
+			return ("GitHub API fetch request HTTP Status code: " 
+					+ str(response.response_code))
 		var json: JSON = JSON.new() # JSON object for parsing the json data from the response
 		err = json.parse(response.body.get_string_from_utf8()) # Parse response body
 		if err != OK:
@@ -102,8 +106,8 @@ func refresh() -> String:
 			if release == null:
 				continue # Skip this release if there was a problem with parsing.
 			new_cache.set(release.tag, release) # Add this release to new in memory cache.
-		next_page_link = get_next_page_url(response.headers)
-		if next_page_link.is_empty():
+		next_page_url = get_next_page_url(response.headers)
+		if next_page_url.is_empty():
 			break # End loop if there is no next page to fetch
 	# After fetching all releases, write a new catalog file
 	var current_timestamp: float = Time.get_unix_time_from_system()
@@ -184,6 +188,16 @@ func list(
 func find(tag: String) -> Release:
 	var release: Release = cache.get(tag, null)
 	return release
+
+
+## Returns the unix timestamp of when the version list in in-memory cache was updated
+func get_updated_at() -> float:
+	return self.updated_at
+
+
+## Returns true if the in memory cache version list is empty
+func is_empty() -> bool:
+	return cache.is_empty()
 
 
 ## Finds the Link header and returns the link address to the next page.
