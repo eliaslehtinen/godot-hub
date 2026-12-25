@@ -134,7 +134,7 @@ func refresh() -> String:
 	return ""
 
 
-## Returns a list of Godot releases.
+## Returns a list of Godot releases. Currently limited to Godot 4.
 ## [param include_rc] Include release candidate versions in list.
 ## [param include_beta] Include beta versions in list.
 ## [param include_alpha] Include alpha versions in list.
@@ -146,7 +146,36 @@ func list(
 		include_alpha: bool = false,
 		include_dev: bool = false,
 		include_stable: bool = true,) -> Array[String]:
-	pass
+	# Create an array from the Release objects in cache.
+	var releases_arr: Array[Release]
+	releases_arr.assign(self.cache.values())
+	# Create an array of version status filters to apply
+	var included_statuses: Array[ReleaseTag.Status]
+	if include_rc:
+		included_statuses.append(ReleaseTag.Status.RC)
+	if include_beta:
+		included_statuses.append(ReleaseTag.Status.BETA)
+	if include_alpha:
+		included_statuses.append(ReleaseTag.Status.ALPHA)
+	if include_dev:
+		included_statuses.append(ReleaseTag.Status.DEV)
+	if include_stable:
+		included_statuses.append(ReleaseTag.Status.STABLE)
+	# Filter array to only those releases that match the include flags.
+	var filtered_release_tags: Array[ReleaseTag]
+	for release: Release in releases_arr:
+		var release_tag: ReleaseTag = ReleaseTag.parse(release.tag)
+		if release_tag == null:
+			continue
+		if release_tag.status in included_statuses and release_tag.major == 4:
+			filtered_release_tags.append(release.tag)
+	# Sort the array in descending order so that the newest is first.
+	filtered_release_tags.sort_custom(
+			func(a: ReleaseTag, b: ReleaseTag) -> bool: return a.is_less_than(b))
+	var release_tag_names: Array[String] = filtered_release_tags.map(
+			func(tag: ReleaseTag) -> String: return tag.whole_name)
+	# Return array
+	return release_tag_names
 
 
 ## Returns a Release object containing information about the given version.
