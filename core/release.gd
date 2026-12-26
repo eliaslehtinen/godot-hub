@@ -34,3 +34,27 @@ static func parse(tag_name: String, asset: Dictionary) -> Release:
 	release.download_url = asset_download_url
 	release.size = asset_size
 	return release
+
+
+## Creates and returns a Release object from a Dictionary which contains
+## tag, asset_name, download_url and size.
+## Returns null if parsing fails.
+static func parse_release_dict(dict: Dictionary) -> Release:
+	var release = Release.new()
+	var tag = dict["tag"]
+	if tag == null:
+		return null
+	var asset_name = dict["asset_name"]
+	if asset_name == null:
+		return null
+	var download_url = dict["download_url"]
+	if download_url == null:
+		return null
+	var size = dict["size"]
+	if size == null:
+		return null
+	release.tag = tag
+	release.asset_name = asset_name
+	release.download_url = download_url
+	release.size = size
+	return release

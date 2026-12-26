@@ -48,11 +48,18 @@ func load_cache() -> String:
 	var new_updated_at: float = catalog["updated_at"]
 	if new_updated_at == null:
 		return "File did not contain an updated at timestamp."
-	var releases: Dictionary = catalog["releases"]
+	var releases: Array[Dictionary]
+	releases.assign(catalog["releases"])
 	if releases == null:
 		return "File did not contain Godot releases."
+	var releases_dict: Dictionary[String, Release]
+	for release_d: Dictionary in releases:
+		var release: Release = Release.parse_release_dict(release_d)
+		if release == null:
+			continue
+		releases_dict.set(release.tag, release)
 	self.updated_at = new_updated_at
-	self.cache = releases
+	self.cache = releases_dict
 	return ""
 
 
@@ -113,7 +120,15 @@ func refresh() -> String:
 	var current_timestamp: float = Time.get_unix_time_from_system()
 	var new_catalog_file_content: Dictionary
 	new_catalog_file_content.set("updated_at", current_timestamp)
-	new_catalog_file_content.set("releases", new_cache.values())
+	var releases: Array[Dictionary]
+	for rel: Release in new_cache.values():
+		var release_dict: Dictionary
+		release_dict.set("tag", rel.tag)
+		release_dict.set("asset_name", rel.asset_name)
+		release_dict.set("download_url", rel.download_url)
+		release_dict.set("size", rel.size)
+		releases.append(release_dict)
+	new_catalog_file_content.set("releases", releases)
 	var new_catalog_file_path: String = Paths.globalize(Paths.CATALOG_CACHE_FILE + ".tmp")
 	var new_catalog_file: FileAccess = FileAccess.open(new_catalog_file_path, FileAccess.WRITE)
 	if new_catalog_file == null:
@@ -125,9 +140,11 @@ func refresh() -> String:
 	new_catalog_file.flush()
 	new_catalog_file.close()
 	# After file has been written successfully, move old file to trash and rename new file.
-	err = OS.move_to_trash(Paths.globalize(Paths.CATALOG_CACHE_FILE))
-	if err != OK:
-		return "Could not move the old catalog file to trash. " + error_string(err)
+	# Skip moving to trash if the catalog file doesn't exist
+	if FileAccess.file_exists(Paths.globalize(Paths.CATALOG_CACHE_FILE)):
+		err = OS.move_to_trash(Paths.globalize(Paths.CATALOG_CACHE_FILE))
+		if err != OK:
+			return "Could not move the old catalog file to trash. " + error_string(err)
 	err = DirAccess.rename_absolute(new_catalog_file_path, Paths.globalize(Paths.CATALOG_CACHE_FILE))
 	if err != OK:
 		return ("Could not rename file " + new_catalog_file_path 
@@ -172,12 +189,14 @@ func list(
 		if release_tag == null:
 			continue
 		if release_tag.status in included_statuses and release_tag.major == 4:
-			filtered_release_tags.append(release.tag)
+			filtered_release_tags.append(release_tag)
 	# Sort the array in descending order so that the newest is first.
 	filtered_release_tags.sort_custom(
 			func(a: ReleaseTag, b: ReleaseTag) -> bool: return a.is_less_than(b))
-	var release_tag_names: Array[String] = filtered_release_tags.map(
-			func(tag: ReleaseTag) -> String: return tag.whole_name)
+	filtered_release_tags.reverse()
+	var release_tag_names: Array[String]
+	for tag: ReleaseTag in filtered_release_tags:
+		release_tag_names.append(tag.whole_tag)
 	# Return array
 	return release_tag_names
 
