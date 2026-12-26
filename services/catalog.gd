@@ -139,16 +139,14 @@ func refresh() -> String:
 		return "Could not write to a new catalog file: " + new_catalog_file_path
 	new_catalog_file.flush()
 	new_catalog_file.close()
-	# After file has been written successfully, move old file to trash and rename new file.
-	# Skip moving to trash if the catalog file doesn't exist
-	if FileAccess.file_exists(Paths.globalize(Paths.CATALOG_CACHE_FILE)):
-		err = OS.move_to_trash(Paths.globalize(Paths.CATALOG_CACHE_FILE))
-		if err != OK:
-			return "Could not move the old catalog file to trash. " + error_string(err)
+	# After file has been written successfully, replace the old catalog file with the new file.
 	err = DirAccess.rename_absolute(new_catalog_file_path, Paths.globalize(Paths.CATALOG_CACHE_FILE))
 	if err != OK:
-		return ("Could not rename file " + new_catalog_file_path 
-				+ " to " + Paths.globalize(Paths.CATALOG_CACHE_FILE))
+		# If renaming failed, use old file.
+		if FileAccess.file_exists(new_catalog_file_path):
+			DirAccess.remove_absolute(new_catalog_file_path) # Remove new file
+		return ("Could not replace file " + Paths.globalize(Paths.CATALOG_CACHE_FILE) 
+				+ " with " + new_catalog_file_path)
 	# Finally replace the old in memory cache and timestamp with the new ones
 	self.cache = new_cache
 	self.updated_at = current_timestamp
