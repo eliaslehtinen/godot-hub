@@ -77,6 +77,7 @@ func _list_handler(args: PackedStringArray) -> int:
 		var alpha: bool = false
 		var dev: bool = false
 		var stable: bool = true
+		var version_list: Array[String]
 		# Check rest of arguments
 		for option: String in args.slice(1):
 			match option:
@@ -101,10 +102,13 @@ func _list_handler(args: PackedStringArray) -> int:
 		# If catalog is still stale, it needs refreshing
 		if catalog.is_stale():
 			var code: int = await refresh_catalog()
-			if code != 0: # If a problem happened while refreshing, return it's exit code.
+			if code != 0: # If a problem happened while refreshing, print stale list and return exit code
+				version_list = catalog.list(rc, beta, alpha, dev, stable)
+				for version: String in version_list:
+					print(version)
 				return code
 		# Print the version list
-		var version_list: Array[String] = catalog.list(rc, beta, alpha, dev, stable)
+		version_list = catalog.list(rc, beta, alpha, dev, stable)
 		for version: String in version_list:
 			print(version)
 		return 0
@@ -149,6 +153,7 @@ func _run_handler(args: PackedStringArray) -> int:
 ## [param args] All command line arguments after "refresh"
 ## Returns an exit code (0=success, 1=failed to execute, 2=incorrect command/options
 func _refresh_handler(args: PackedStringArray) -> int:
+	catalog.load_cache()
 	if not args.is_empty():
 		printerr("Unrecongized argument: " + args[0])
 		printerr(get_usage_text("refresh"))
