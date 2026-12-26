@@ -13,6 +13,12 @@ var commands: Dictionary[String, Dictionary] = {
 				+ "--no-stable    Exclude stable releases from the remote versions list."),
 		"description": "List installed Godot versions",
 	},
+	"refresh": {
+		"handler": Callable(self, "_refresh_handler"),
+		"usage": "refresh",
+		"description": ("Force a refresh of the local list of all Godot versions."
+				+ " New list is fetched from GitHub."),
+	},
 	"run": {
 		"handler": Callable(self, "_run_handler"),
 		"usage": "run <version> [-- <godot args>]",
@@ -94,18 +100,9 @@ func _list_handler(args: PackedStringArray) -> int:
 			catalog.load_cache()
 		# If catalog is still stale, it needs refreshing
 		if catalog.is_stale():
-			print("Fetching a fresh version list from GitHub. This may take some time...")
-			var error_msg: String = await catalog.refresh()
-			if not error_msg.is_empty():
-				# If an error happened, print the error and use the stale list.
-				printerr("An error happened while fetching a new version list: " + error_msg)
-				if catalog.is_empty():
-					printerr("Could not use a stale version list because no list was found on disk.")
-				else:
-					printerr("Using a stale version list from cache. (Last updated " + 
-							Time.get_datetime_string_from_unix_time(catalog.get_updated_at()) + ")")
-				return 1
-			# If no error happened, the catalog is now refreshed
+			var code: int = await refresh_catalog()
+			if code != 0: # If a problem happened while refreshing, return it's exit code.
+				return code
 		# Print the version list
 		var version_list: Array[String] = catalog.list(rc, beta, alpha, dev, stable)
 		for version: String in version_list:
@@ -145,6 +142,36 @@ func _run_handler(args: PackedStringArray) -> int:
 		printerr("Launch error: " + error_msg)
 		return 1
 	# If everything is fine, return code 0
+	return 0
+
+
+## Handles the "refresh" command.
+## [param args] All command line arguments after "refresh"
+## Returns an exit code (0=success, 1=failed to execute, 2=incorrect command/options
+func _refresh_handler(args: PackedStringArray) -> int:
+	if not args.is_empty():
+		printerr("Unrecongized argument: " + args[0])
+		printerr(get_usage_text("refresh"))
+		return 2
+	return await refresh_catalog()
+
+
+## Refreshes the catalog list of Godot versions.
+## Prints necessary informative texts and error messages if an error happens.
+## Returns an exit code (0=success, 1=failed to execute, 2=incorrect command/options
+func refresh_catalog() -> int:
+	print("Fetching a fresh version list from GitHub. This may take some time...")
+	var error_msg: String = await catalog.refresh()
+	if not error_msg.is_empty():
+		# If an error happened, print the error and use the stale list.
+		printerr("An error happened while fetching a new version list: " + error_msg)
+		if catalog.is_empty():
+			printerr("Could not use a stale version list because no list was found on disk.")
+		else:
+			printerr("Using a stale version list from cache. (Last updated " + 
+					Time.get_datetime_string_from_unix_time(catalog.get_updated_at()) + ")")
+		return 1
+	print("Remote version list refreshed!")
 	return 0
 
 

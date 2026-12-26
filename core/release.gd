@@ -16,6 +16,8 @@ var size: int ## Size of the download in bytes
 static func parse(tag_name: String, asset: Dictionary) -> Release:
 	if tag_name.is_empty():
 		return null
+	if asset.is_empty():
+		return null
 	# Get asset_name, download_url and size from the asset and check that they exist
 	var asset_file_name: String = asset["name"]
 	if asset_file_name == null:
