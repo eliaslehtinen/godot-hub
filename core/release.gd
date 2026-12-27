@@ -16,6 +16,9 @@ var size: int ## Size of the download in bytes
 static func parse(tag_name: String, asset: Dictionary) -> Release:
 	if tag_name.is_empty():
 		return null
+	# Check if tag is valid:
+	if ReleaseTag.parse(tag_name) == null:
+		return null
 	if asset.is_empty():
 		return null
 	# Get asset_name, download_url and size from the asset and check that they exist
@@ -40,21 +43,24 @@ static func parse(tag_name: String, asset: Dictionary) -> Release:
 ## tag, asset_name, download_url and size.
 ## Returns null if parsing fails.
 static func parse_release_dict(dict: Dictionary) -> Release:
-	var release = Release.new()
-	var tag = dict["tag"]
-	if tag == null:
+	var release: Release = Release.new()
+	var d_tag: String = dict["tag"]
+	if d_tag == null:
 		return null
-	var asset_name = dict["asset_name"]
-	if asset_name == null:
+	# Check if tag is valid:
+	if ReleaseTag.parse(d_tag) == null:
 		return null
-	var download_url = dict["download_url"]
-	if download_url == null:
+	var d_asset_name: String = dict["asset_name"]
+	if d_asset_name == null:
 		return null
-	var size = dict["size"]
-	if size == null:
+	var d_download_url: String = dict["download_url"]
+	if d_download_url == null:
 		return null
-	release.tag = tag
-	release.asset_name = asset_name
-	release.download_url = download_url
-	release.size = size
+	var d_size: int = int(dict["size"])
+	if d_size == null:
+		return null
+	release.tag = d_tag
+	release.asset_name = d_asset_name
+	release.download_url = d_download_url
+	release.size = d_size
 	return release
