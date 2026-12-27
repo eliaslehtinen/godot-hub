@@ -22,15 +22,19 @@ static func parse(tag_name: String, asset: Dictionary) -> Release:
 	if asset.is_empty():
 		return null
 	# Get asset_name, download_url and size from the asset and check that they exist
-	var asset_file_name: String = asset["name"]
-	if asset_file_name == null:
+	var variant: Variant
+	variant = asset.get("name", null)
+	if variant == null or typeof(variant) != TYPE_STRING:
 		return null
-	var asset_download_url: String = asset["browser_download_url"]
-	if asset_download_url == null:
+	var asset_file_name: String = variant
+	variant = asset.get("browser_download_url", null)
+	if variant == null or typeof(variant) != TYPE_STRING:
 		return null
-	var asset_size: int = asset["size"]
-	if asset_size == null:
+	var asset_download_url: String = variant
+	variant = asset.get("size", null)
+	if variant == null or typeof(variant) != TYPE_INT:
 		return null
+	var asset_size: int = variant
 	var release: Release = Release.new()
 	release.tag = tag_name
 	release.asset_name = asset_file_name
@@ -44,19 +48,31 @@ static func parse(tag_name: String, asset: Dictionary) -> Release:
 ## Returns null if parsing fails.
 static func parse_release_dict(dict: Dictionary) -> Release:
 	var release: Release = Release.new()
-	var d_tag: String = dict["tag"]
-	if d_tag == null:
+	var variant: Variant
+	variant = dict.get("tag", null)
+	if variant == null or typeof(variant) != TYPE_STRING:
 		return null
+	var d_tag: String = variant
 	# Check if tag is valid:
 	if ReleaseTag.parse(d_tag) == null:
 		return null
-	var d_asset_name: String = dict["asset_name"]
-	if d_asset_name == null:
+	variant = dict.get("asset_name", null)
+	if variant == null or typeof(variant) != TYPE_STRING:
 		return null
-	var d_download_url: String = dict["download_url"]
-	if d_download_url == null:
+	var d_asset_name: String = variant
+	variant = dict.get("download_url", null)
+	if variant == null or typeof(variant) != TYPE_STRING:
 		return null
-	var d_size: int = int(dict["size"])
+	var d_download_url: String = variant
+	variant = dict.get("size", null)
+	# Check that size is numeric
+	if typeof(variant) != TYPE_FLOAT and typeof(variant) != TYPE_INT:
+		return null
+	var size_float: float = float(variant)
+	# Check that size is not negative and is a whole number
+	if size_float < 0.0 or size_float != floor(size_float):
+		return null
+	var d_size: int = int(size_float)
 	if d_size == null:
 		return null
 	release.tag = d_tag

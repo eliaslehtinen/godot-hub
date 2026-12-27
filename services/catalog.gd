@@ -47,16 +47,19 @@ func load_cache() -> String:
 	# File is a dictionary
 	var catalog: Dictionary = json.data
 	variant = catalog.get("updated_at", null)
-	if variant == null or typeof(variant) != TYPE_FLOAT:
-		return 'Could not find key "updated_at" with a float value from catalog file.'
-	var new_updated_at: float = variant
+	if variant == null or (typeof(variant) != TYPE_FLOAT and typeof(variant) != TYPE_INT):
+		return 'Could not find key "updated_at" with a numeric value from catalog file.'
+	var new_updated_at: float = float(variant)
 	if new_updated_at == null:
 		return "File did not contain an updated at timestamp."
 	var releases: Array[Dictionary]
 	variant = catalog.get("releases", null)
 	if variant == null or typeof(variant) != TYPE_ARRAY:
 		return 'Could not find key "releases" with a dictionary value from the catalog file.'
-	releases.assign(variant)
+	# Check that values are dictionaries and add only those that are
+	for v: Variant in variant:
+		if typeof(v) == TYPE_DICTIONARY:
+			releases.append(v)
 	if releases == null:
 		return "File did not contain Godot releases."
 	var releases_dict: Dictionary[String, Release]
