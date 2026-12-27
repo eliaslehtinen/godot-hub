@@ -26,6 +26,7 @@ func _init(p_http: Http) -> void:
 ## Returns an empty string "" if successful or if file doesn't exist. 
 ## Returns an error message if something went wrong.
 func load_cache() -> String:
+	var variant: Variant # Variable used for checking data types
 	var file_path: String = Paths.CATALOG_CACHE_FILE # Path to cache/catalog.json
 	if not FileAccess.file_exists(file_path):
 		# Missing catalog file
@@ -45,11 +46,17 @@ func load_cache() -> String:
 				+ type_string(typeof(json.data)))
 	# File is a dictionary
 	var catalog: Dictionary = json.data
-	var new_updated_at: float = catalog["updated_at"]
+	variant = catalog.get("updated_at", null)
+	if variant == null or typeof(variant) != TYPE_FLOAT:
+		return 'Could not find key "updated_at" with a float value from catalog file.'
+	var new_updated_at: float = variant
 	if new_updated_at == null:
 		return "File did not contain an updated at timestamp."
 	var releases: Array[Dictionary]
-	releases.assign(catalog["releases"])
+	variant = catalog.get("releases", null)
+	if variant == null or typeof(variant) != TYPE_ARRAY:
+		return 'Could not find key "releases" with a dictionary value from the catalog file.'
+	releases.assign(variant)
 	if releases == null:
 		return "File did not contain Godot releases."
 	var releases_dict: Dictionary[String, Release]
