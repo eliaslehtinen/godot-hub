@@ -24,6 +24,7 @@ func fetch(
 		# If an error happened while forming the request, 
 		# return a response object with that error.
 		response.error = err
+		http.queue_free() # Free the http object that is no longer needed
 		return response
 	# If no error happened, wait for the completion of the request
 	var response_content: Array = await http.request_completed
