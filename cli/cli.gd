@@ -165,7 +165,7 @@ func _refresh_handler(args: PackedStringArray) -> int:
 ## Prints necessary informative texts and error messages if an error happens.
 ## Returns an exit code (0=success, 1=failed to execute, 2=incorrect command/options
 func refresh_catalog() -> int:
-	print("Fetching a fresh version list from GitHub. This may take some time...")
+	printerr("Fetching a fresh version list from GitHub. This may take some time...")
 	var error_msg: String = await catalog.refresh()
 	if not error_msg.is_empty():
 		# If an error happened, print the error and use the stale list.
@@ -176,7 +176,7 @@ func refresh_catalog() -> int:
 			printerr("Using a stale version list from cache. (Last updated " + 
 					Time.get_datetime_string_from_unix_time(catalog.get_updated_at()) + ")")
 		return 1
-	print("Remote version list refreshed!")
+	printerr("Remote version list refreshed!")
 	return 0
 
 
