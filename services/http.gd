@@ -37,3 +37,38 @@ func fetch(
 	response.headers = response_content[2]
 	response.body = response_content[3]
 	return response
+
+
+## Downloads the file from the given url using HTTP GET and returns a HTTPResponse object
+## containing the HTTP response or an error if the request couldn't be formed.
+## [param url] URL for the get request.
+## [param destination] File where the downloaded file is saved.
+## Returns a HTTPResponse object.
+func download(url: String, destination: String) -> HTTPResponse:
+	var response = HTTPResponse.new()
+	# Create a new http request object
+	var http: HTTPRequest = HTTPRequest.new()
+	add_child(http) # HttpRequest has to be in the node tree to work
+	http.use_threads = true # Enable threads for http request
+	http.download_file = destination # Set where the downloaded file is saved on disk
+	var err: Error = http.request(
+		url,
+		PackedStringArray(), # No headers needed
+		HTTPClient.METHOD_GET,
+	)
+	# Handle errors
+	if err != OK:
+		response.error = err
+		http.queue_free()
+		return response
+	# Get response details from http request node
+	var response_content: Array = await http.request_completed
+	# Free the http request node
+	http.queue_free()
+	# response_content is an array which contains the signal parameters 
+	# [result, response_code, headers, body]
+	response.result = response_content[0]
+	response.response_code = response_content[1]
+	response.headers = response_content[2]
+	response.body = response_content[3]
+	return response
