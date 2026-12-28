@@ -39,13 +39,14 @@ func fetch(
 	return response
 
 
-## Downloads the file from the given url using HTTP GET and returns a HTTPResponse object
+## Downloads the file from the given url using HTTP GET
+## and returns a possible error message as a String if something went wrong.
 ## containing the HTTP response or an error if the request couldn't be formed.
 ## [param url] URL for the get request.
 ## [param destination] File where the downloaded file is saved.
-## Returns a HTTPResponse object.
-func download(url: String, destination: String) -> HTTPResponse:
-	var response = HTTPResponse.new()
+## Returns an error message or an empty string.
+func download(url: String, destination: String) -> String:
+	var response: HTTPResponse = HTTPResponse.new()
 	# Create a new http request object
 	var http: HTTPRequest = HTTPRequest.new()
 	add_child(http) # HttpRequest has to be in the node tree to work
@@ -58,9 +59,8 @@ func download(url: String, destination: String) -> HTTPResponse:
 	)
 	# Handle errors
 	if err != OK:
-		response.error = err
 		http.queue_free()
-		return response
+		return error_string(err)
 	# Get response details from http request node
 	var response_content: Array = await http.request_completed
 	# Free the http request node
@@ -71,4 +71,8 @@ func download(url: String, destination: String) -> HTTPResponse:
 	response.response_code = response_content[1]
 	response.headers = response_content[2]
 	response.body = response_content[3]
-	return response
+	if (response.result != HTTPRequest.RESULT_SUCCESS
+			or response.response_code != HTTPClient.RESPONSE_OK):
+		# Request was not successful
+		return "Request status: " + str(response.response_code)
+	return "" # Return empty string if everything is ok

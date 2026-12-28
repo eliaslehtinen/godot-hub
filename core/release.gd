@@ -32,9 +32,14 @@ static func parse(tag_name: String, asset: Dictionary) -> Release:
 		return null
 	var asset_download_url: String = variant
 	variant = asset.get("size", null)
-	if variant == null or typeof(variant) != TYPE_INT:
+	# Check if size is numeric
+	if variant == null or (typeof(variant) != TYPE_INT and typeof(variant) != TYPE_FLOAT):
 		return null
-	var asset_size: int = variant
+	variant = float(variant)
+	# Check that size is positive and a whole number
+	if variant < 0.0 or variant != floor(variant):
+		return null
+	var asset_size: int = int(variant)
 	var release: Release = Release.new()
 	release.tag = tag_name
 	release.asset_name = asset_file_name
@@ -66,15 +71,13 @@ static func parse_release_dict(dict: Dictionary) -> Release:
 	var d_download_url: String = variant
 	variant = dict.get("size", null)
 	# Check that size is numeric
-	if typeof(variant) != TYPE_FLOAT and typeof(variant) != TYPE_INT:
+	if variant == null or (typeof(variant) != TYPE_FLOAT and typeof(variant) != TYPE_INT):
 		return null
 	var size_float: float = float(variant)
 	# Check that size is not negative and is a whole number
 	if size_float < 0.0 or size_float != floor(size_float):
 		return null
 	var d_size: int = int(size_float)
-	if d_size == null:
-		return null
 	release.tag = d_tag
 	release.asset_name = d_asset_name
 	release.download_url = d_download_url

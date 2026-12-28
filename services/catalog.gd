@@ -60,13 +60,15 @@ func load_cache() -> String:
 	for v: Variant in variant:
 		if typeof(v) == TYPE_DICTIONARY:
 			releases.append(v)
+		else:
+			return "Local catalog file contains a malformed release entry."
 	if releases == null:
 		return "File did not contain Godot releases."
 	var releases_dict: Dictionary[String, Release]
 	for release_d: Dictionary in releases:
 		var release: Release = Release.parse_release_dict(release_d)
 		if release == null:
-			continue
+			return "Local catalog file contains a malformed release entry."
 		releases_dict.set(release.tag, release)
 	self.updated_at = new_updated_at
 	self.cache = releases_dict
